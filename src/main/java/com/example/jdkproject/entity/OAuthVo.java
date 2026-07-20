@@ -19,4 +19,9 @@ public class OAuthVo {
     private String idpType;
     private String clientId;
     private String clientSecret;
+    private String refreshToken;
+
+    public void updateRefreshToken(String refreshToken) {
+        this.refreshToken = refreshToken;
+    }
 }

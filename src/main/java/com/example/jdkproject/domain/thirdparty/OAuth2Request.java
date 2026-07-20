@@ -14,4 +14,5 @@ public class OAuth2Request {
     String state;
     String code_challenge;
     String code_challenge_method;
+    String refresh_token;
 }
