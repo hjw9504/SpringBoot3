@@ -41,7 +41,7 @@ public class WeatherBatchService {
             + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 
-    @Scheduled(cron = "*/10 * * * * *", zone = "Asia/Seoul")
+    @Scheduled(cron = "0 30 22 * * *", zone = "Asia/Seoul")
     public void sendDailyWeather() {
         log.info("날씨 배치 시작");
         try {
