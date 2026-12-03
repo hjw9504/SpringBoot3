@@ -11,7 +11,10 @@ public class MemberSecureVo {
     @Id
     @Column(name = "member_id")
     private String memberId;
+    @Column(name = "private_key", columnDefinition = "TEXT")
     private String privateKey;
+
+    @Column(name = "public_key", columnDefinition = "TEXT")
     private String publicKey;
 
     @Builder

@@ -5,11 +5,13 @@ import com.example.jdkproject.dto.IDPLoginDto;
 import com.example.jdkproject.dto.IdpUser;
 import com.example.jdkproject.dto.UserDto;
 import com.example.jdkproject.entity.MemberChannelVo;
+import com.example.jdkproject.entity.MemberSecureVo;
 import com.example.jdkproject.entity.MemberVo;
 import com.example.jdkproject.exception.CommonErrorException;
 import com.example.jdkproject.exception.ErrorStatus;
 import com.example.jdkproject.repository.MemberChannelRepository;
 import com.example.jdkproject.repository.MemberRepository;
+import com.example.jdkproject.repository.MemberSecureRepository;
 import io.micrometer.common.util.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +37,7 @@ public class UserService {
     private final OAuthService oAuthService;
     private final MemberRepository memberRepository;
     private final MemberChannelRepository memberChannelRepository;
+    private final MemberSecureRepository memberSecureRepository;
     private final EmailService emailService;
 
     private final static String PROFILE_IMAGE_PREFIX = "https://api.dicebear.com/7.x/lorelei/svg?seed=";
@@ -46,9 +49,9 @@ public class UserService {
             if ("ALL".equals(id)) {
                 List<MemberVo> members = memberRepository.findAllUser();
                 for (MemberVo memberVo : members) {
-                    // email
+                    PrivateKey userPrivateKey = getUserPrivateKey(memberVo.getMemberId());
                     String encEmail = memberVo.getEmail();
-                    String email = decryptRSA(encEmail, jwtTokenService.getServicePrivateKey());
+                    String email = StringUtils.isNotBlank(encEmail) ? decryptRSA(encEmail, userPrivateKey) : null;
                     Member member = new Member(memberVo.getUserId(), memberVo.getName(), email, memberVo.getPhone(), memberVo.getNickname(), memberVo.getRegisterTime(), memberVo.getRecentLoginTime(), memberVo.getRole(), memberVo.getUpdateNicknameTime(), memberVo.getProfileImage());
                     memberList.add(member);
                 }
@@ -60,9 +63,9 @@ public class UserService {
                     .map(List::getFirst)
                     .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
 
-            // email
+            PrivateKey userPrivateKey = getUserPrivateKey(memberVo.getMemberId());
             String encEmail = memberVo.getEmail();
-            String email = StringUtils.isNotBlank(encEmail) ? decryptRSA(encEmail, jwtTokenService.getServicePrivateKey()) : null;
+            String email = StringUtils.isNotBlank(encEmail) ? decryptRSA(encEmail, userPrivateKey) : null;
             Member member = new Member(memberVo.getUserId(), memberVo.getName(), email, memberVo.getPhone(), memberVo.getNickname(), memberVo.getRegisterTime(), memberVo.getRecentLoginTime(), memberVo.getRole(), memberVo.getUpdateNicknameTime(), memberVo.getProfileImage());
             memberList.add(member);
             return memberList;
@@ -87,27 +90,24 @@ public class UserService {
         String userPw = encrypt(userDto.getUserPw());
         userDto.setUserPw(userPw);
 
-        //email, phone rsa (서비스 공개키로 암호화)
-        PublicKey servicePublicKey = jwtTokenService.getServicePublicKeyObject();
+        // 유저별 RSA 키 생성
+        KeyPair keyPair = genRSAKeyPair();
+        PublicKey userPublicKey = keyPair.getPublic();
 
         String plainEmail = userDto.getEmail();
-        String encEmail, encPhoneNumber;
 
         if (StringUtils.isNotBlank(userDto.getEmail())) {
-            encEmail = encryptRSA(userDto.getEmail(), servicePublicKey);
-            userDto.setEmail(encEmail);
+            userDto.setEmail(encryptRSA(userDto.getEmail(), userPublicKey));
         }
 
         if (StringUtils.isNotBlank(userDto.getPhone())) {
-            encPhoneNumber = encryptRSA(userDto.getPhone(), servicePublicKey);
-            userDto.setPhone(encPhoneNumber);
+            userDto.setPhone(encryptRSA(userDto.getPhone(), userPublicKey));
         }
 
         userDto.setMemberId(memberId);
 
         log.info("Member: {}", userDto);
 
-        // put member jpa
         MemberVo memberVo = MemberVo.builder()
                 .memberId(memberId)
                 .userId(userDto.getUserId())
@@ -125,7 +125,14 @@ public class UserService {
 
         memberRepository.save(memberVo);
 
-        // 회원가입 완료 이메일
+        // 유저별 키 저장
+        MemberSecureVo memberSecureVo = MemberSecureVo.builder()
+                .memberId(memberId)
+                .publicKey(Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded()))
+                .privateKey(Base64.getEncoder().encodeToString(keyPair.getPrivate().getEncoded()))
+                .build();
+        memberSecureRepository.save(memberSecureVo);
+
         if (StringUtils.isNotBlank(plainEmail)) {
             emailService.sendRegisterEmail(plainEmail, userDto.getName(), userDto.getUserId(), plainEmail, LocalDateTime.now());
         }
@@ -134,7 +141,6 @@ public class UserService {
     @Transactional
     public void registerIdp(IDPLoginDto dto) {
         try {
-            // get user channel
             IdpUser idpUser = oAuthService.verifyIDPToken(dto.getIdpToken(), dto.getIdpType());
 
             Optional<MemberChannelVo> idpRegisterResult = memberChannelRepository.findUserByIdpUserIdAndIdpType(idpUser.getIdpUserId(), idpUser.getIdpType());
@@ -142,16 +148,16 @@ public class UserService {
                 throw new CommonErrorException(ErrorStatus.ALREADY_EXIST);
             }
 
-            //create user id
             String memberId = UUID.randomUUID().toString();
-
-            // put member jpa
             String idpUserName = idpUser.getIdpType() + RandomStringUtils.randomNumeric(10);
 
-            String encEmail = null;
+            // 유저별 RSA 키 생성
+            KeyPair keyPair = genRSAKeyPair();
+            PublicKey userPublicKey = keyPair.getPublic();
 
+            String encEmail = null;
             if (StringUtils.isNotBlank(dto.getEmail())) {
-                encEmail = encryptRSA(dto.getEmail(), jwtTokenService.getServicePublicKeyObject());
+                encEmail = encryptRSA(dto.getEmail(), userPublicKey);
                 dto.setEmail(encEmail);
             }
 
@@ -178,8 +184,16 @@ public class UserService {
                     .idpType(idpUser.getIdpType())
                     .registerTime(LocalDateTime.now())
                     .build();
-
             memberChannelRepository.save(memberChannelVo);
+
+            // 유저별 키 저장
+            MemberSecureVo memberSecureVo = MemberSecureVo.builder()
+                    .memberId(memberId)
+                    .publicKey(Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded()))
+                    .privateKey(Base64.getEncoder().encodeToString(keyPair.getPrivate().getEncoded()))
+                    .build();
+            memberSecureRepository.save(memberSecureVo);
+
         } catch (CommonErrorException e) {
             throw e;
         } catch (Exception e) {
@@ -199,7 +213,6 @@ public class UserService {
             throw new CommonErrorException(ErrorStatus.NOT_FOUND);
         }
 
-        //VO to DTO
         Member member = new Member().toMember(memberVo, userId);
         log.info("Member: {}", member.getMemberId());
 
@@ -208,19 +221,19 @@ public class UserService {
             throw new CommonErrorException(ErrorStatus.WRONG_USER_PASSWORD);
         }
 
-        // email
+        // 유저별 개인키로 복호화
+        PrivateKey userPrivateKey = getUserPrivateKey(memberVo.getMemberId());
+
         String encEmail = member.getEmail();
-        String email = decryptRSA(encEmail, jwtTokenService.getServicePrivateKey());
+        String email = decryptRSA(encEmail, userPrivateKey);
         member.setEmail(email);
 
-        //phone number
         String encPhoneNumber = member.getPhone();
         if (encPhoneNumber != null) {
-            String phoneNumber = decryptRSA(encPhoneNumber, jwtTokenService.getServicePrivateKey());
-            member.setPhone(phoneNumber);
+            member.setPhone(decryptRSA(encPhoneNumber, userPrivateKey));
         }
 
-        //jwt token
+        // JWT 토큰은 서비스 키(auth)로 서명
         String token = jwtTokenService.createAccessToken(member, jwtTokenService.getServicePrivateKey());
         member.setAccessToken(token);
 
@@ -241,18 +254,15 @@ public class UserService {
 
         MemberChannelVo memberChannelVo = memberChannelResult.get();
 
-        // get member with member_id
         MemberVo memberVo = memberRepository.findUserByMemberId(memberChannelVo.getMemberId())
                 .filter(list -> !list.isEmpty())
                 .map(List::getFirst)
                 .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
 
-        //VO to DTO
         Member member = new Member().toMember(memberVo, memberVo.getUserId());
 
-        //jwt token
+        // JWT 토큰은 서비스 키(auth)로 서명
         String token = jwtTokenService.createAccessToken(member, jwtTokenService.getServicePrivateKey());
-
         member.setAccessToken(token);
 
         String refreshToken = jwtTokenService.createRefreshToken(member);
@@ -268,7 +278,6 @@ public class UserService {
         try {
             String userPw = encrypt(userPassword);
 
-            // 기존 password를 가져와서 동일한지 비교
             MemberVo memberVo = memberRepository.findUserByUserId(userId);
             if (memberVo == null) {
                 log.warn("User not Exist");
@@ -294,21 +303,24 @@ public class UserService {
             throw new CommonErrorException(ErrorStatus.NOT_FOUND);
         }
 
-        // 최근 업데이트 확인
         if (memberVo.getUpdateNicknameTime() != null && LocalDateTime.now().minusDays(1).isBefore(memberVo.getUpdateNicknameTime())) {
             log.info("{} {}", LocalDateTime.now().minusDays(1), memberVo.getUpdateNicknameTime());
             throw new CommonErrorException(ErrorStatus.CANNOT_UPDATE_NICKNAME);
         }
 
         memberVo.updateMemberNickname(member.getNickname());
-
         memberRepository.save(memberVo);
+    }
+
+    private PrivateKey getUserPrivateKey(String memberId) {
+        MemberSecureVo memberSecureVo = memberSecureRepository.findById(memberId)
+                .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
+        return jwtTokenService.getPrivateKeyFromBase64Encrypted(memberSecureVo.getPrivateKey());
     }
 
     private String encrypt(String text) throws NoSuchAlgorithmException {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         md.update(text.getBytes());
-
         return bytesToHex(md.digest());
     }
 
@@ -334,7 +346,6 @@ public class UserService {
             BadPaddingException, IllegalBlockSizeException {
         Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
         cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-
         byte[] bytePlain = cipher.doFinal(plainText.getBytes());
         return Base64.getEncoder().encodeToString(bytePlain);
     }
@@ -347,7 +358,6 @@ public class UserService {
             BadPaddingException, IllegalBlockSizeException, UnsupportedEncodingException {
         Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
         byte[] byteEncrypted = Base64.getDecoder().decode(encrypted.getBytes());
-
         cipher.init(Cipher.DECRYPT_MODE, privateKey);
         byte[] bytePlain = cipher.doFinal(byteEncrypted);
         return new String(bytePlain, "utf-8");
