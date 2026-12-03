@@ -23,7 +23,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -80,8 +79,8 @@ public class PostingService {
         return postingVos;
     }
 
-    public void saveNewPost(Posting posting) {
-        PostingVo postingVo = new PostingVo(posting.getTitle(), posting.getBody(), new MemberVo(posting.getMemberId()), LocalDateTime.now().toString());
+    public void saveNewPost(Posting posting, String memberId) {
+        PostingVo postingVo = new PostingVo(posting.getTitle(), posting.getBody(), new MemberVo(memberId), LocalDateTime.now().toString());
         postingRepository.save(postingVo);
     }
 
@@ -136,5 +135,15 @@ public class PostingService {
             }
             default -> throw new CommonErrorException(ErrorStatus.PARAMETER_NOT_FOUND);
         }
+    }
+
+    public void deletePost(String memberId, int postingId) {
+        PostingResultProjection postingVos = getPostByPostingId(postingId);
+
+        if (!postingVos.getMemberId().equals(memberId)) {
+            throw new CommonErrorException(ErrorStatus.WRONG_REQUEST);
+        }
+
+        postingRepository.deleteById((long) postingId);
     }
 }

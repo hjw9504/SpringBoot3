@@ -64,8 +64,21 @@ dependencies {
     implementation 'org.apache.httpcomponents:httpclient:4.5.14'
     implementation 'org.apache.httpcomponents:httpcore:4.4.16'
 
+    // AI
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+
     // Commons
     implementation 'org.apache.commons:commons-lang3:3.14.0'
+
+    // HTML Parser (네이버 날씨 파싱)
+    implementation 'org.jsoup:jsoup:1.17.2'
+
+    // Web Socket
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+
+    // Mail Sender
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
 
     // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

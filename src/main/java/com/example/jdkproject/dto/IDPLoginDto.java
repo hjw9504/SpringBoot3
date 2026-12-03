@@ -6,7 +6,10 @@ import lombok.Data;
 @Data
 @Builder
 public class IDPLoginDto {
-    private String accessToken;
+    private String idpToken;
     private String idToken;
     private String idpType;
+
+    private String name;
+    private String email;
 }

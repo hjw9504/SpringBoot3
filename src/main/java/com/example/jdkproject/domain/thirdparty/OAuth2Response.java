@@ -1,9 +1,9 @@
-package com.example.jdkproject.domain;
+package com.example.jdkproject.domain.thirdparty;
 
 import lombok.Data;
 
 @Data
-public class KakaoOAuthResponse {
+public class OAuth2Response {
     String token_type;
     String access_token;
     String id_token;

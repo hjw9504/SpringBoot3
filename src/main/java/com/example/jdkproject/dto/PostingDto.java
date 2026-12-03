@@ -16,6 +16,7 @@ public class PostingDto {
 
     @Getter
     @Builder
+
     public static class MemberInfo {
         private String memberId;
         private String name;
