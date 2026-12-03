@@ -3,16 +3,17 @@ package com.example.jdkproject.service;
 import com.example.jdkproject.domain.Member;
 import com.example.jdkproject.dto.JtiInfo;
 import com.example.jdkproject.dto.TokenDto;
-import com.example.jdkproject.entity.MemberSecureVo;
 import com.example.jdkproject.entity.MemberVo;
+import com.example.jdkproject.entity.ServiceSecureVo;
 import com.example.jdkproject.exception.CommonErrorException;
 import com.example.jdkproject.exception.ErrorStatus;
 import com.example.jdkproject.repository.MemberRepository;
-import com.example.jdkproject.repository.MemberSecureRepository;
+import com.example.jdkproject.repository.ServiceSecureRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.RandomStringUtils;
@@ -33,14 +34,46 @@ public class JwtTokenService {
 
     private final ObjectMapper objectMapper;
     private final MemberRepository memberRepository;
-    private final MemberSecureRepository memberSecureRepository;
+    private final ServiceSecureRepository serviceSecureRepository;
     private final RedisService redisService;
+
+    private static final String SERVICE_ID = "auth";
+    private PublicKey cachedPublicKey;
+    private PrivateKey cachedPrivateKey;
+    private String cachedPublicKeyBase64;
 
     // 토큰 유효시간 60분
     private final long accessTokenTtl = 60 * 60 * 1000L;
     private final long refreshTokenTtl = 60 * 60 * 24 * 7 * 1000L;
     private final String ACCESS_TOKEN_KEY = "auth:at:";
     private final String REFRESH_TOKEN_KEY = "auth:rt:";
+
+    @PostConstruct
+    public void initServiceKey() {
+        try {
+            ServiceSecureVo serviceSecureVo = serviceSecureRepository.findById(SERVICE_ID)
+                    .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
+
+            cachedPublicKeyBase64 = serviceSecureVo.getPublicKey();
+            cachedPublicKey = getPublicKeyFromBase64Encrypted(serviceSecureVo.getPublicKey());
+            cachedPrivateKey = getPrivateKeyFromBase64Encrypted(serviceSecureVo.getPrivateKey());
+            log.info("Service RSA key loaded successfully.");
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to initialize service key", e);
+        }
+    }
+
+    public String getServicePublicKey() {
+        return cachedPublicKeyBase64;
+    }
+
+    public PublicKey getServicePublicKeyObject() {
+        return cachedPublicKey;
+    }
+
+    public PrivateKey getServicePrivateKey() {
+        return cachedPrivateKey;
+    }
 
     // JWT 토큰 생성
     public String createAccessToken(Member member, PrivateKey privateKey) {
@@ -88,11 +121,7 @@ public class JwtTokenService {
 
             Member member = new Member().toMember(memberVo, memberVo.getUserId());
 
-            MemberSecureVo memberSecureInfo = memberSecureRepository.findInfoByMemberId(memberId);
-
-            // create new refreshToken
-            PrivateKey privateKey = getPrivateKeyFromBase64Encrypted(memberSecureInfo.getPrivateKey());
-            String accessToken = createAccessToken(member, privateKey);
+            String accessToken = createAccessToken(member, cachedPrivateKey);
             String refreshToken = createRefreshToken(member);
 
             redisService.deleteFromRedis(refreshTokenKey);
@@ -123,12 +152,7 @@ public class JwtTokenService {
             throw new CommonErrorException(ErrorStatus.TOKEN_VERIFY_FAIL);
         }
 
-        MemberSecureVo memberSecureInfo = memberSecureRepository.findInfoByMemberId(memberId);
-        if (memberSecureInfo == null) {
-            throw new CommonErrorException(ErrorStatus.NOT_FOUND);
-        }
-
-        validateAccessToken(token, getPublicKeyFromBase64Encrypted(memberSecureInfo.getPublicKey()));
+        validateAccessToken(token, cachedPublicKey);
 
         return JtiInfo.builder()
                 .memberId(memberId)

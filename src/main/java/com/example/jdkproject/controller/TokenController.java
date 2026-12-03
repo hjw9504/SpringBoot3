@@ -31,4 +31,10 @@ public class TokenController {
         TokenDto tokenDto = jwtTokenService.validateRefreshToken(refreshToken, member.getMemberId());
         return new Response<>(tokenDto, HttpStatus.OK, SUCCESS);
     }
+
+    @GetMapping(value = "/public-key", produces = APPLICATION_JSON_VALUE)
+    public Response<String> getPublicKey() {
+        String publicKey = jwtTokenService.getServicePublicKey();
+        return new Response<>(publicKey, HttpStatus.OK, SUCCESS);
+    }
 }
