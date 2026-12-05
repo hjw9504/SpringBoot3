@@ -3,6 +3,7 @@ package com.example.jdkproject.controller;
 import com.example.jdkproject.annotation.TokenCheck;
 import com.example.jdkproject.domain.Member;
 import com.example.jdkproject.domain.Response;
+import com.example.jdkproject.dto.PublicKeyDto;
 import com.example.jdkproject.dto.TokenDto;
 import com.example.jdkproject.service.JwtTokenService;
 import lombok.RequiredArgsConstructor;
@@ -33,8 +34,8 @@ public class TokenController {
     }
 
     @GetMapping(value = "/public-key", produces = APPLICATION_JSON_VALUE)
-    public Response<String> getPublicKey() {
+    public Response<PublicKeyDto> getPublicKey() {
         String publicKey = jwtTokenService.getServicePublicKey();
-        return new Response<>(publicKey, HttpStatus.OK, SUCCESS);
+        return new Response<>(new PublicKeyDto(publicKey), HttpStatus.OK, SUCCESS);
     }
 }
