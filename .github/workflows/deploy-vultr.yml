@@ -23,8 +23,8 @@ jobs:
       - name: Configure SSH
         env:
           SERVER_HOST: '64.176.241.143'
-          SERVER_USER: ${{ secrets.EC2_USERNAME }}
-          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          SERVER_USER: ${{ secrets.VULTR_USERNAME || secrets.EC2_USERNAME }}
+          SSH_KEY: ${{ secrets.VULTR_SSH_KEY || secrets.EC2_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VULTR_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh

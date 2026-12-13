@@ -885,9 +885,11 @@ docker run -p 8080:8080 auth-server
 
 | Secret | 값 |
 |---|---|
-| `EC2_USERNAME` | Docker 실행 권한을 가진 SSH 계정 |
-| `EC2_SSH_KEY` | 해당 계정에 등록한 공개키와 짝이 맞는 개인키 |
+| `VULTR_USERNAME` | Docker 실행 권한을 가진 SSH 계정 |
+| `VULTR_SSH_KEY` | 해당 계정에 등록한 공개키와 짝이 맞는 개인키 |
 | `VULTR_KNOWN_HOSTS` | 서버 호스트 키를 검증한 OpenSSH known_hosts 한 줄 |
+
+기존에 Vultr 계정과 개인키를 각각 `EC2_USERNAME`, `EC2_SSH_KEY`로 등록했다면 그대로 사용할 수 있습니다. 두 이름이 모두 있으면 해당 `VULTR_*` 값을 우선 사용합니다.
 
 배포 대상은 Vultr 서버 `64.176.241.143`입니다. Vultr 웹 콘솔에서 아래 명령을 실행하고 출력 한 줄을 `VULTR_KNOWN_HOSTS`에 등록합니다.
 

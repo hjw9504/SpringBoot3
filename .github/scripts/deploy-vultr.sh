@@ -5,7 +5,8 @@ export AUTH_IMAGE="auth-server:${GITHUB_SHA:?}"
 remote=ssh://vultr-deploy
 compose=(docker --host "$remote" compose --project-name vultr-auth --file compose.yaml)
 
-if [[ "$(ssh vultr-deploy uname -m)" != "$(uname -m)" ]]; then
+server_arch=$(ssh vultr-deploy uname -m)
+if [[ "$server_arch" != "$(uname -m)" ]]; then
   echo "Runner and Vultr CPU architectures differ. Set VULTR_BUILD_RUNNER to a matching Linux runner." >&2
   exit 1
 fi
