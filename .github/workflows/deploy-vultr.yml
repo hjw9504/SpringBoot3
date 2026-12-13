@@ -30,7 +30,15 @@ jobs:
           install -d -m 700 ~/.ssh
           umask 077
           printf '%s\n' "$SSH_KEY" > ~/.ssh/vultr
+          if [[ -z "$KNOWN_HOSTS" ]]; then
+            echo "::error::VULTR_KNOWN_HOSTS is empty. Set it in Actions repository secrets."
+            exit 1
+          fi
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          if ! ssh-keygen -F "$SERVER_HOST" -f ~/.ssh/known_hosts >/dev/null; then
+            echo "::error::VULTR_KNOWN_HOSTS has no entry for $SERVER_HOST. Copy the full known_hosts line from the Vultr console."
+            exit 1
+          fi
           cat > ~/.ssh/config <<CONFIG
           Host vultr-deploy
             HostName $SERVER_HOST
@@ -43,4 +51,18 @@ jobs:
           CONFIG
 
       - name: Deploy and verify
-        run: bash .github/scripts/deploy-vultr.sh
+        env:
+          VULTR_SSH_PASSPHRASE: ${{ secrets.VULTR_SSH_PASSPHRASE }}
+        run: |
+          askpass=$(mktemp)
+          trap 'rm -f "$askpass"' EXIT
+          cat > "$askpass" <<'ASKPASS'
+          #!/bin/sh
+          printf '%s\n' "$VULTR_SSH_PASSPHRASE"
+          ASKPASS
+          chmod 700 "$askpass"
+          eval "$(env -u VULTR_SSH_PASSPHRASE ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null; rm -f "$askpass"' EXIT
+          SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force ssh-add ~/.ssh/vultr </dev/null
+          unset VULTR_SSH_PASSPHRASE
+          bash .github/scripts/deploy-vultr.sh
