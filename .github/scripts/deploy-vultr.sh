@@ -22,7 +22,7 @@ fi
 
 ready() {
   for ((attempt=0; attempt<30; attempt++)); do
-    if ssh vultr-deploy 'curl -fsS --max-time 3 http://127.0.0.1:8080/token/public-key' 2>/dev/null |
+    if ssh vultr-deploy 'curl -fsS --max-time 3 http://127.0.0.1/token/public-key' 2>/dev/null |
       jq -e '.result_data.public_key | strings | length > 0' >/dev/null; then
       return 0
     fi

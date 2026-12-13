@@ -882,5 +882,5 @@ docker run -p 8080:8080 auth-server
 
 ```bash
 docker ps -a --filter label=com.docker.compose.project=vultr-auth
-curl -fsS http://127.0.0.1:8080/token/public-key
+curl -fsS http://127.0.0.1/token/public-key
 ```
