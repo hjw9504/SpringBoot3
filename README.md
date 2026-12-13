@@ -872,16 +872,36 @@ docker run -p 8080:8080 auth-server
 
 ---
 
-## CI/CD
+## Vultr 자동 배포
 
-GitHub Actions를 통해 `develop` 브랜치 푸시 시 AWS EC2에 자동 배포됩니다.
+`develop`에 푸시하면 GitHub Actions가 해당 커밋의 Docker 이미지를 빌드해 SSH로 Vultr에 전송합니다. Runner가 저장소의 `compose.yaml`을 사용해 서버의 컨테이너를 교체하고 `/token/public-key` 응답을 확인합니다. 단일 컨테이너를 교체하는 동안 짧은 중단이 발생합니다. 배포나 응답 확인에 실패하면 이 Compose 프로젝트의 직전 컨테이너 이미지로 복구를 시도합니다.
 
-**파이프라인 단계:**
-1. JDK 21 설정
-2. Gradle 빌드 (`./gradlew clean build -x test`)
-3. SSH로 EC2 접속 및 배포 스크립트 실행
+### 최초 서버 준비
 
-**필요한 GitHub Secrets:**
-- `EC2_HOST` - EC2 퍼블릭 DNS
-- `EC2_USERNAME` - SSH 사용자명
-- `EC2_SSH_KEY` - SSH 개인키
+1. Vultr에 Docker Engine, SSH 서버, curl, gzip을 설치합니다. 배포 계정에서 `docker info`가 성공하고 GitHub Runner에서 SSH 22번 포트에 접근할 수 있어야 합니다.
+2. 서버에 `/opt/auth-server/application-secret-prod.properties`를 준비하고 파일 권한을 제한합니다. 운영 DB 계정과 JDBC URL, 컨테이너에서 접근 가능한 Redis·Kafka 주소, 서비스의 HTTPS URL, 메일·AI 인증 정보를 설정합니다. 웹 로그인 사용 시 `member.issuer`, `member.web-client-secret`, `member.web-redirect-uri`도 설정합니다. 앱 초기화에는 DB에 등록된 서비스 ID `auth`의 RSA 키가 필요합니다.
+3. 호스트의 HTTPS 프록시가 `127.0.0.1:8080`으로 전달하도록 설정합니다. 첫 전환 전 기존 서비스의 8080 포트 점유 여부를 확인합니다.
+4. GitHub 저장소의 **Settings → Secrets and variables → Actions**에 아래 Repository secrets를 등록합니다.
+
+| Secret | 값 |
+|---|---|
+| `EC2_USERNAME` | Docker 실행 권한을 가진 SSH 계정 |
+| `EC2_SSH_KEY` | 해당 계정에 등록한 공개키와 짝이 맞는 개인키 |
+| `VULTR_KNOWN_HOSTS` | 서버 호스트 키를 검증한 OpenSSH known_hosts 한 줄 |
+
+배포 대상은 Vultr 서버 `64.176.241.143`입니다. Vultr 웹 콘솔에서 아래 명령을 실행하고 출력 한 줄을 `VULTR_KNOWN_HOSTS`에 등록합니다.
+
+```bash
+awk '{print "64.176.241.143", $1, $2}' /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+기본 빌드 대상은 x86_64입니다. ARM64 Vultr를 사용한다면 Repository variable `VULTR_BUILD_RUNNER`에 사용 가능한 Linux ARM64 GitHub Runner 라벨을 지정합니다.
+
+### 배포 확인
+
+푸시 후 GitHub **Actions → Deploy auth-server to Vultr**에서 결과를 확인합니다. 서버에서 실행 상태와 응답를 보려면 아래 명령을 사용합니다.
+
+```bash
+docker ps -a --filter label=com.docker.compose.project=vultr-auth
+curl -fsS http://127.0.0.1:8080/token/public-key
+```
