@@ -35,7 +35,7 @@ public class KakaoService implements ThirdService {
         oauthUrl = UriComponentsBuilder.fromHttpUrl(oauthUrl)
                 .queryParam("response_type", "code")
                 .queryParam("client_id", oAuthVo.getClientId())
-                .queryParam("redirect_uri", BASE_URL + "/oauth/callback/"+oAuthVo.getIdpType())
+                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/"+oAuthVo.getIdpType())
                 .queryParam("scope", "openId")
                 .toUriString();
 
