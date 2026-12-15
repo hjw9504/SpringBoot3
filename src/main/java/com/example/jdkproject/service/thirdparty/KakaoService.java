@@ -3,6 +3,7 @@ package com.example.jdkproject.service.thirdparty;
 import com.example.jdkproject.client.KakaoAuthClient;
 import com.example.jdkproject.client.KakaoOidcClient;
 import com.example.jdkproject.domain.thirdparty.OAuth2Request;
+import com.example.jdkproject.domain.thirdparty.OAuth2Response;
 import com.example.jdkproject.entity.OAuthVo;
 import com.example.jdkproject.exception.CommonErrorException;
 import com.example.jdkproject.exception.ErrorStatus;
@@ -45,7 +46,7 @@ public class KakaoService implements ThirdService {
     @Override
     public String getOAuthResponse(OAuthVo oAuthVo, String code, String state) {
         String clientId = oAuthVo.getClientId();
-        String redirectUrl = BASE_URL + "/oauth/callback/"+oAuthVo.getIdpType();
+        String redirectUrl = BASE_URL + "/api/oauth/callback/"+oAuthVo.getIdpType();
 
         OAuth2Request request = OAuth2Request.builder()
                 .grant_type("authorization_code")
@@ -55,7 +56,10 @@ public class KakaoService implements ThirdService {
                 .code(code)
                 .build();
 
-        return kakaoAuthClient.getIdToken(request).getAccess_token();
+        OAuth2Response kakaoResponse = kakaoAuthClient.getIdToken(request);
+        log.info("Kakao Response : {}", kakaoResponse);
+
+        return kakaoResponse.getAccess_token();
     }
 
     @Override
