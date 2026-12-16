@@ -16,7 +16,6 @@ import java.util.concurrent.TimeUnit;
 public class RedisService {
 
     private final RedisTemplate<String, String> redisTemplate;
-    private final ObjectMapper objectMapper;
 
     public Object getFromRedis(String key) {
         ValueOperations<String, String> valueOperations = redisTemplate.opsForValue();

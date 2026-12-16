@@ -99,7 +99,7 @@ public class EmailService {
         context.setVariable("email", email);
         context.setVariable("registerTime",
                 registerTime.format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일 HH:mm")));
-        context.setVariable("siteUrl", "http://54.180.225.237");
+        context.setVariable("siteUrl", "https://jungs-auth.dev");
 
         return templateEngine.process("register", context);
     }
@@ -107,7 +107,7 @@ public class EmailService {
     private String buildAuthCodeEmailContent(String authCode) {
         Context context = new Context();
         context.setVariable("authCode", authCode);
-        context.setVariable("siteUrl", "http://54.180.225.237");
+        context.setVariable("siteUrl", "https://jungs-auth.dev");
 
         return templateEngine.process("email-auth", context);
     }
