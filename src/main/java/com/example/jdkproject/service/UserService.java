@@ -16,6 +16,7 @@ import io.micrometer.common.util.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,9 @@ public class UserService {
     private final MemberChannelRepository memberChannelRepository;
     private final MemberSecureRepository memberSecureRepository;
     private final EmailService emailService;
+
+    @Value("${password.salt}")
+    private String passwordSalt;
 
     private final static String PROFILE_IMAGE_PREFIX = "https://api.dicebear.com/7.x/lorelei/svg?seed=";
 
@@ -320,7 +324,7 @@ public class UserService {
 
     private String encrypt(String text) throws NoSuchAlgorithmException {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
-        md.update(text.getBytes());
+        md.update((passwordSalt + text).getBytes());
         return bytesToHex(md.digest());
     }
 
