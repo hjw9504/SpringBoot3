@@ -27,7 +27,7 @@ public class MemoService {
 
         String memberId = jtiInfo.getMemberId();
         String role = jtiInfo.getRole();
-        return role.equalsIgnoreCase("ADMIN") ? repository.findAll() : repository.findAllByMemberIdOrderByIdDesc(memberId);
+        return role.equalsIgnoreCase("ADMIN") ? repository.findAllByOrderByIdDesc() : repository.findAllByMemberIdOrderByIdDesc(memberId);
     }
 
     public MemoVo get(String memberId, long id) {

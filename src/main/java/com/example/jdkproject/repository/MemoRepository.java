@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface MemoRepository extends JpaRepository<MemoVo, Long> {
 
-    List<MemoVo> findAll();
+    List<MemoVo> findAllByOrderByIdDesc();
 
     List<MemoVo> findAllByMemberIdOrderByIdDesc(String memberId);
 

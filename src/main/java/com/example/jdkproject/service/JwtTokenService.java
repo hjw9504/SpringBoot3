@@ -87,6 +87,7 @@ public class JwtTokenService {
                 .subject(member.getMemberId())
                 .claim("jti", jti)
                 .claim("iss", "jungs.com")
+                .claim("role", member.getRole())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + accessTokenTtl))
                 .signWith(privateKey, Jwts.SIG.RS512)
