@@ -401,6 +401,30 @@ Content-Type: application/json
 
 ---
 
+### 메모 API
+
+모든 요청에 `Authorization: Bearer <accessToken>` 헤더를 보냅니다. 서버는 토큰에서 회원 ID를 가져옵니다. 다른 회원의 메모와 존재하지 않는 메모는 모두 HTTP 404를 반환합니다.
+
+| 메서드 | 경로 | 기능 |
+|---|---|---|
+| POST | `/memo` | 메모 등록 |
+| GET | `/memo` | 내 메모 전체 조회 (ID 내림차순) |
+| GET | `/memo/{id}` | 내 메모 상세 조회 |
+| PUT | `/memo/{id}` | 내 메모 전체 수정 |
+| DELETE | `/memo/{id}` | 내 메모 삭제 |
+
+등록과 수정은 `Content-Type: application/json`을 사용합니다. 제목과 본문은 공백만 입력할 수 없는 필수 항목입니다. 카테고리는 선택 항목이며 수정할 때 생략하면 기존 값이 지워집니다. 각 필드는 최대 255자입니다.
+
+```json
+{
+  "title": "회의 준비",
+  "category": "업무",
+  "body": "다음 주 일정을 확인하기"
+}
+```
+
+등록·상세 조회·수정 응답의 `resultData`에는 `id`, `memberId`, `title`, `category`, `body`, `registerTime`, `modTime`이 담깁니다. 서버는 등록 시 두 시간을 같은 값으로 설정하고 수정 시 `modTime`만 갱신합니다. 시간 형식은 `yyyy-MM-dd HH:mm:ss`입니다.
+
 ### 댓글 API
 
 | Method | URL | 인증 | 설명 |
