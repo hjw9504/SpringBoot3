@@ -401,6 +401,47 @@ Content-Type: application/json
 
 ---
 
+### 내 경력 API
+
+모든 요청에 액세스 토큰이 필요합니다. 회원 ID는 토큰에서 가져옵니다. 다른 회원의 기록과 존재하지 않는 기록은 모두 HTTP 404를 반환합니다.
+
+| 메서드 | 경로 | 기능 |
+|---|---|---|
+| POST | `/my-career` | 등록 |
+| GET | `/my-career` | 내 기록 전체 조회 (ID 내림차순) |
+| GET | `/my-career/{id}` | 상세 조회 |
+| PUT | `/my-career/{id}` | 전체 수정 |
+| DELETE | `/my-career/{id}` | 삭제 |
+
+제목(`title`)만 필수이며 공백만 입력할 수 없습니다. `status`는 최대 100자, `memo`는 최대 500자, `title`, `link`, `end_date`는 각각 최대 255자입니다. `end_date`는 문자열로 저장합니다. PUT에서 생략한 선택 항목은 비워집니다. 서버는 등록 시 `register_time`과 `mod_time`을 설정하고 수정 시 `mod_time`만 갱신합니다.
+
+#### 개발 서버 curl 예시
+
+```bash
+URL='http://localhost:8081/my-career'
+TOKEN='발급받은_ACCESS_TOKEN'
+
+# 등록
+curl -X POST "$URL" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"백엔드 개발자","status":"지원 예정","link":"https://example.com/jobs/1","memo":"이력서 준비","end_date":"2027-01-31"}'
+
+# 전체 조회
+curl "$URL" -H "Authorization: Bearer $TOKEN"
+
+# 상세 조회 (등록 응답의 result_data.id 사용)
+ID=4
+curl "$URL/$ID" -H "Authorization: Bearer $TOKEN"
+
+# 수정
+curl -X PUT "$URL/$ID" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"백엔드 개발자","status":"지원 완료","link":"https://example.com/jobs/1","memo":"이력서 제출","end_date":"2027-01-31"}'
+
+# 삭제
+curl -X DELETE "$URL/$ID" -H "Authorization: Bearer $TOKEN"
+```
+
 ### 메모 API
 
 모든 요청에 `Authorization: Bearer <accessToken>` 헤더를 보냅니다. 서버는 토큰에서 회원 ID를 가져옵니다. 다른 회원의 메모와 존재하지 않는 메모는 모두 HTTP 404를 반환합니다.
