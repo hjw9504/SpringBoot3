@@ -29,7 +29,7 @@ public class MemoController {
     @TokenCheck
     @GetMapping
     public Response<List<MemoVo>> list(HttpServletRequest request) {
-        return new Response<>(service.list(memberId(request)), HttpStatus.OK, 0);
+        return new Response<>(service.list((JtiInfo) request.getAttribute("jtiInfo")), HttpStatus.OK, 0);
     }
 
     @TokenCheck

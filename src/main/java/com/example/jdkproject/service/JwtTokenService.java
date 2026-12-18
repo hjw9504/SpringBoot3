@@ -156,6 +156,7 @@ public class JwtTokenService {
 
         return JtiInfo.builder()
                 .memberId(memberId)
+                .role(claims.get("role"))
                 .build();
     }
 

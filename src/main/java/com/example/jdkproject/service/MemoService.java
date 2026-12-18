@@ -1,5 +1,6 @@
 package com.example.jdkproject.service;
 
+import com.example.jdkproject.dto.JtiInfo;
 import com.example.jdkproject.dto.MemoRequest;
 import com.example.jdkproject.entity.MemoVo;
 import com.example.jdkproject.exception.CommonErrorException;
@@ -22,8 +23,11 @@ public class MemoService {
         return repository.save(new MemoVo(memberId, input.title(), input.category(), input.body()));
     }
 
-    public List<MemoVo> list(String memberId) {
-        return repository.findAllByMemberIdOrderByIdDesc(memberId);
+    public List<MemoVo> list(JtiInfo jtiInfo) {
+
+        String memberId = jtiInfo.getMemberId();
+        String role = jtiInfo.getRole();
+        return role.equalsIgnoreCase("ADMIN") ? repository.findAll() : repository.findAllByMemberIdOrderByIdDesc(memberId);
     }
 
     public MemoVo get(String memberId, long id) {
