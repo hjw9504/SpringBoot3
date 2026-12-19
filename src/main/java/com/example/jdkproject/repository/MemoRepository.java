@@ -12,5 +12,7 @@ public interface MemoRepository extends JpaRepository<MemoVo, Long> {
 
     List<MemoVo> findAllByMemberIdOrderByIdDesc(String memberId);
 
+    Optional<MemoVo> findById(Long id);
+
     Optional<MemoVo> findByIdAndMemberId(Long id, String memberId);
 }

@@ -35,7 +35,7 @@ public class MemoController {
     @TokenCheck
     @GetMapping("/{id}")
     public Response<MemoVo> get(HttpServletRequest request, @PathVariable("id") long id) {
-        return new Response<>(service.get(memberId(request), id), HttpStatus.OK, 0);
+        return new Response<>(service.getMemoByMemberId((JtiInfo) request.getAttribute("jtiInfo"), id), HttpStatus.OK, 0);
     }
 
     @TokenCheck

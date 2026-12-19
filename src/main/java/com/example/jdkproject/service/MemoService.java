@@ -30,7 +30,17 @@ public class MemoService {
         return role.equalsIgnoreCase("ADMIN") ? repository.findAllByOrderByIdDesc() : repository.findAllByMemberIdOrderByIdDesc(memberId);
     }
 
-    public MemoVo get(String memberId, long id) {
+    public MemoVo getMemoByMemberId(JtiInfo jtiInfo, long id) {
+        return jtiInfo.getRole().equalsIgnoreCase("ADMIN")
+                ? this.getById(id) : this.get(jtiInfo.getMemberId(), id);
+    }
+
+    private MemoVo getById(long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
+    }
+
+    private MemoVo get(String memberId, long id) {
         return repository.findByIdAndMemberId(id, memberId)
                 .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
     }
