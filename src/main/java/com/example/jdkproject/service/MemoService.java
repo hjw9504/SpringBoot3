@@ -46,14 +46,17 @@ public class MemoService {
     }
 
     @Transactional
-    public MemoVo update(String memberId, long id, MemoRequest input) {
-        MemoVo memo = get(memberId, id);
+    public MemoVo update(JtiInfo jtiInfo, long id, MemoRequest input) {
+        MemoVo memo = jtiInfo.getRole().equalsIgnoreCase("ADMIN")
+                ? this.getById(id) : this.get(jtiInfo.getMemberId(), id);
         memo.update(input.title(), input.category(), input.body());
         return memo;
     }
 
     @Transactional
-    public void delete(String memberId, long id) {
-        repository.delete(get(memberId, id));
+    public void delete(JtiInfo jtiInfo, long id) {
+        MemoVo memo = jtiInfo.getRole().equalsIgnoreCase("ADMIN")
+                ? this.getById(id) : this.get(jtiInfo.getMemberId(), id);
+        repository.delete(memo);
     }
 }
