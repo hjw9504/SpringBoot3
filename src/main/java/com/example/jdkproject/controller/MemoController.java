@@ -42,13 +42,13 @@ public class MemoController {
     @PutMapping("/{id}")
     public Response<MemoVo> update(HttpServletRequest request, @PathVariable("id") long id,
                                    @Valid @RequestBody MemoRequest input) {
-        return new Response<>(service.update(memberId(request), id, input), HttpStatus.OK, 0);
+        return new Response<>(service.update((JtiInfo) request.getAttribute("jtiInfo"), id, input), HttpStatus.OK, 0);
     }
 
     @TokenCheck
     @DeleteMapping("/{id}")
     public Response<Void> delete(HttpServletRequest request, @PathVariable("id") long id) {
-        service.delete(memberId(request), id);
+        service.delete((JtiInfo) request.getAttribute("jtiInfo"), id);
         return new Response<>(HttpStatus.OK, 0);
     }
 

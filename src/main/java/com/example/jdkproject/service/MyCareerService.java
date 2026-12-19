@@ -1,5 +1,6 @@
 package com.example.jdkproject.service;
 
+import com.example.jdkproject.dto.JtiInfo;
 import com.example.jdkproject.dto.MyCareerRequest;
 import com.example.jdkproject.entity.MyCareerVo;
 import com.example.jdkproject.exception.CommonErrorException;
@@ -17,29 +18,38 @@ import java.util.List;
 public class MyCareerService {
     private final MyCareerRepository repository;
 
+    private void checkAdmin(JtiInfo jtiInfo) {
+        if (!jtiInfo.getRole().equalsIgnoreCase("ADMIN")) {
+            throw new CommonErrorException(ErrorStatus.FORBIDDEN);
+        }
+    }
+
     @Transactional
-    public MyCareerVo create(String memberId, MyCareerRequest input) {
-        return repository.save(new MyCareerVo(memberId, input.title(), input.status(), input.link(), input.memo(), input.endDate()));
+    public MyCareerVo create(JtiInfo jtiInfo, MyCareerRequest input) {
+        checkAdmin(jtiInfo);
+        return repository.save(new MyCareerVo(jtiInfo.getMemberId(), input.title(), input.status(), input.link(), input.memo(), input.endDate()));
     }
 
-    public List<MyCareerVo> list(String memberId) {
-        return repository.findAllByMemberIdOrderByIdDesc(memberId);
+    public List<MyCareerVo> list(JtiInfo jtiInfo) {
+        checkAdmin(jtiInfo);
+        return repository.findAllByOrderByIdDesc();
     }
 
-    public MyCareerVo get(String memberId, long id) {
-        return repository.findByIdAndMemberId(id, memberId)
+    public MyCareerVo get(JtiInfo jtiInfo, long id) {
+        checkAdmin(jtiInfo);
+        return repository.findById(id)
                 .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
     }
 
     @Transactional
-    public MyCareerVo update(String memberId, long id, MyCareerRequest input) {
-        MyCareerVo career = get(memberId, id);
+    public MyCareerVo update(JtiInfo jtiInfo, long id, MyCareerRequest input) {
+        MyCareerVo career = get(jtiInfo, id);
         career.update(input.title(), input.status(), input.link(), input.memo(), input.endDate());
         return career;
     }
 
     @Transactional
-    public void delete(String memberId, long id) {
-        repository.delete(get(memberId, id));
+    public void delete(JtiInfo jtiInfo, long id) {
+        repository.delete(get(jtiInfo, id));
     }
 }

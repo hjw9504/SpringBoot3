@@ -9,5 +9,7 @@ import java.util.Optional;
 public interface MyCareerRepository extends JpaRepository<MyCareerVo, Long> {
     List<MyCareerVo> findAllByMemberIdOrderByIdDesc(String memberId);
 
+    List<MyCareerVo> findAllByOrderByIdDesc();
+
     Optional<MyCareerVo> findByIdAndMemberId(Long id, String memberId);
 }

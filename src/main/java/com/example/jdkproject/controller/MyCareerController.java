@@ -23,36 +23,36 @@ public class MyCareerController {
     @TokenCheck
     @PostMapping
     public Response<MyCareerVo> create(HttpServletRequest request, @Valid @RequestBody MyCareerRequest input) {
-        return new Response<>(service.create(memberId(request), input), HttpStatus.OK, 0);
+        return new Response<>(service.create(jtiInfo(request), input), HttpStatus.OK, 0);
     }
 
     @TokenCheck
     @GetMapping
     public Response<List<MyCareerVo>> list(HttpServletRequest request) {
-        return new Response<>(service.list(memberId(request)), HttpStatus.OK, 0);
+        return new Response<>(service.list(jtiInfo(request)), HttpStatus.OK, 0);
     }
 
     @TokenCheck
     @GetMapping("/{id}")
     public Response<MyCareerVo> get(HttpServletRequest request, @PathVariable("id") long id) {
-        return new Response<>(service.get(memberId(request), id), HttpStatus.OK, 0);
+        return new Response<>(service.get(jtiInfo(request), id), HttpStatus.OK, 0);
     }
 
     @TokenCheck
     @PutMapping("/{id}")
     public Response<MyCareerVo> update(HttpServletRequest request, @PathVariable("id") long id,
                                    @Valid @RequestBody MyCareerRequest input) {
-        return new Response<>(service.update(memberId(request), id, input), HttpStatus.OK, 0);
+        return new Response<>(service.update(jtiInfo(request), id, input), HttpStatus.OK, 0);
     }
 
     @TokenCheck
     @DeleteMapping("/{id}")
     public Response<Void> delete(HttpServletRequest request, @PathVariable("id") long id) {
-        service.delete(memberId(request), id);
+        service.delete(jtiInfo(request), id);
         return new Response<>(HttpStatus.OK, 0);
     }
 
-    private String memberId(HttpServletRequest request) {
-        return ((JtiInfo) request.getAttribute("jtiInfo")).getMemberId();
+    private JtiInfo jtiInfo(HttpServletRequest request) {
+        return (JtiInfo) request.getAttribute("jtiInfo");
     }
 }
