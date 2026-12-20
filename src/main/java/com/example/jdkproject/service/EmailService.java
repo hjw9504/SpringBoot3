@@ -46,6 +46,21 @@ public class EmailService {
         }
     }
 
+    public void sendRecoveryCode(String address, String code) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
+            helper.setTo(address);
+            helper.setFrom("hjw95041@gmail.com");
+            helper.setSubject("[Jungs Tech] 비밀번호 재설정 인증 코드");
+            helper.setText("비밀번호 재설정 코드: " + code + "\n10분 동안 한 번만 사용할 수 있습니다."
+                    + "\n직접 요청하지 않았다면 코드를 공유하지 말고 이 메일을 무시하세요.");
+            mailSender.send(message);
+        } catch (MessagingException | org.springframework.mail.MailException e) {
+            throw new CommonErrorException(ErrorStatus.SERVER_ERROR);
+        }
+    }
+
     public String getAuthEmail(String email) {
 
         try {

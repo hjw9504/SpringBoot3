@@ -8,6 +8,8 @@ import java.util.Optional;
 
 @Repository
 public interface MemberChannelRepository extends JpaRepository<MemberChannelVo, Long> {
+    boolean existsByMemberId(String memberId);
+
     Optional<MemberChannelVo> findUserByIdpUserIdAndIdpType(String idpUserId, String idpType);
 
 }

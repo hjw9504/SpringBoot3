@@ -278,24 +278,28 @@ public class UserService {
         return member;
     }
 
-    public void resetPassword(String userId, String userPassword) {
+    String recoveryEmail(MemberVo member) {
+        if (StringUtils.isBlank(member.getEmail()) || memberChannelRepository.existsByMemberId(member.getMemberId())) {
+            throw new CommonErrorException(ErrorStatus.WRONG_REQUEST);
+        }
         try {
-            String userPw = encrypt(userPassword);
+            return decryptRSA(member.getEmail(), getUserPrivateKey(member.getMemberId()));
+        } catch (Exception e) {
+            throw new CommonErrorException(ErrorStatus.SERVER_ERROR);
+        }
+    }
 
-            MemberVo memberVo = memberRepository.findUserByUserId(userId);
-            if (memberVo == null) {
-                log.warn("User not Exist");
-                throw new CommonErrorException(ErrorStatus.NOT_FOUND);
-            }
-
-            if (userPw.equals(memberVo.getUserPw())) {
+    void resetPassword(MemberVo member, String password) {
+        try {
+            String next = encrypt(password);
+            if (next.equals(member.getUserPw())) {
                 throw new CommonErrorException(ErrorStatus.SAME_PASSWORD);
             }
-
-            int result = memberRepository.resetUserPassword(userId, userPw);
-        } catch (CommonErrorException e) {
-            throw e;
-        } catch (Exception e) {
+            if (memberRepository.resetUserPassword(member.getMemberId(), member.getUserPw(), member.getEmail(), next) != 1) {
+                throw new CommonErrorException(ErrorStatus.EMAIL_TOKEN_VERIFY_FAIL);
+            }
+            jwtTokenService.revokeSessions(member.getMemberId());
+        } catch (NoSuchAlgorithmException e) {
             throw new CommonErrorException(ErrorStatus.SERVER_ERROR);
         }
     }

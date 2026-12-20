@@ -104,17 +104,6 @@ public class UserController {
         return new Response<>(member, HttpStatus.OK, SUCCESS);
     }
 
-    @PostMapping(value = "/reset/password", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
-    public Response resetPassword(@RequestBody Member member) {
-        if (member.getUserId() == null || member.getNewUserPw() == null) {
-            throw new CommonErrorException(ErrorStatus.PARAMETER_NOT_FOUND);
-        }
-
-        userService.resetPassword(member.getUserId(), member.getNewUserPw());
-
-        return new Response("success", HttpStatus.OK, SUCCESS);
-    }
-
     @TokenCheck
     @PostMapping(value = "/update/nickname", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
     public Response updateNickName(@RequestBody Member member) {

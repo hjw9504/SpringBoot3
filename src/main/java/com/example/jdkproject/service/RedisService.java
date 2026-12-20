@@ -1,6 +1,5 @@
 package com.example.jdkproject.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -24,6 +23,10 @@ public class RedisService {
 
     public List<String> getListFromRedis(String key) {
         return redisTemplate.opsForList().range(key, 0, -1);
+    }
+
+    public void saveToRedis(String key, String data) {
+        redisTemplate.opsForValue().set(key, data);
     }
 
     public void saveToRedis(String key, String data, long ttl) {

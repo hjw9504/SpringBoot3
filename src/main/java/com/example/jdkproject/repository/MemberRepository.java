@@ -26,8 +26,8 @@ public interface MemberRepository extends JpaRepository<MemberVo, Long> {
 
     @Transactional
     @Modifying(clearAutomatically = true)
-    @Query("update member m set m.userPw = :userPw where m.userId = :userId")
-    int resetUserPassword(String userId, String userPw);
+    @Query("update member m set m.userPw = :userPw where m.memberId = :memberId and m.userPw = :previous and m.email = :email")
+    int resetUserPassword(String memberId, String previous, String email, String userPw);
 
     @Transactional
     @Modifying(clearAutomatically = true)
