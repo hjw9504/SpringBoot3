@@ -1,8 +1,6 @@
 package com.example.jdkproject.controller;
 
 import com.example.jdkproject.domain.Response;
-import com.example.jdkproject.exception.CommonErrorException;
-import com.example.jdkproject.exception.ErrorStatus;
 import com.example.jdkproject.service.PasswordRecoveryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -11,7 +9,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -38,12 +35,5 @@ public class PasswordRecoveryController {
     public Response<String> reset(@Valid @RequestBody Reset request) {
         recovery.reset(request.userId(), request.email(), request.ticket(), request.authCode(), request.newUserPw());
         return new Response<>("success", HttpStatus.OK, 0);
-    }
-
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<Response<Void>> failure(RuntimeException error) {
-        ErrorStatus status = error instanceof CommonErrorException common
-                ? common.getErrorStatus() : ErrorStatus.SERVER_ERROR;
-        return ResponseEntity.status(status.getStatus()).body(new Response<>(status));
     }
 }
