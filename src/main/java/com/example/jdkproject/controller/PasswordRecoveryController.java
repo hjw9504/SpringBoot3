@@ -22,8 +22,8 @@ public class PasswordRecoveryController {
 
     public record Reset(@NotBlank @Size(max = 255) String userId,
                         @NotBlank @Email @Size(max = 254) String email,
-                        @NotBlank @Pattern(regexp = "[a-f0-9-]{36}") String ticket,
-                        @NotBlank @Pattern(regexp = "[0-9]{8}") String authCode,
+                        @NotBlank String emailVerifyToken,
+                        @NotBlank @Pattern(regexp = "[0-9]{5}") String authCode,
                         @NotBlank @Size(min = 8, max = 128) String newUserPw) {}
 
     @PostMapping("/code")
@@ -33,7 +33,7 @@ public class PasswordRecoveryController {
 
     @PostMapping("/password")
     public Response<String> reset(@Valid @RequestBody Reset request) {
-        recovery.reset(request.userId(), request.email(), request.ticket(), request.authCode(), request.newUserPw());
+        recovery.reset(request.userId(), request.email(), request.emailVerifyToken(), request.authCode(), request.newUserPw());
         return new Response<>("success", HttpStatus.OK, 0);
     }
 }
