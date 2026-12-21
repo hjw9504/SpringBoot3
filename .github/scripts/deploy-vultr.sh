@@ -3,7 +3,7 @@ set -euo pipefail
 
 export AUTH_IMAGE="auth-server:${GITHUB_SHA:?}"
 remote=ssh://vultr-deploy
-compose=(docker --host "$remote" compose --project-name vultr-auth --file compose.yaml)
+compose=(docker --host "$remote" compose --project-name vultr-auth --file compose.yaml --env-file /opt/auth-server/.env)
 
 server_arch=$(ssh vultr-deploy uname -m)
 if [[ "$server_arch" != "$(uname -m)" ]]; then
@@ -15,6 +15,11 @@ docker image save "$AUTH_IMAGE" | gzip -1 | ssh vultr-deploy 'gzip -dc | docker 
 
 ssh vultr-deploy 'mkdir -p /opt/auth-server/config'
 scp -F ~/.ssh/config config/prometheus.yml vultr-deploy:/opt/auth-server/config/prometheus.yml
+
+ssh vultr-deploy "cat > /opt/auth-server/.env << 'EOF'
+AUTH_IMAGE=auth-server:${GITHUB_SHA}
+GRAFANA_PASSWORD=${GRAFANA_PASSWORD}
+EOF"
 
 current=$("${compose[@]}" ps --all --quiet app)
 previous_image=

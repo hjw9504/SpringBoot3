@@ -32,6 +32,8 @@ services:
   prometheus:
     image: prom/prometheus:latest
     restart: unless-stopped
+    ports:
+      - "0.0.0.0:9090:9090"
     volumes:
       - /opt/auth-server/config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
