@@ -13,6 +13,9 @@ fi
 
 docker image save "$AUTH_IMAGE" | gzip -1 | ssh vultr-deploy 'gzip -dc | docker image load'
 
+ssh vultr-deploy 'mkdir -p /opt/auth-server/config'
+scp -F ~/.ssh/config config/prometheus.yml vultr-deploy:/opt/auth-server/config/prometheus.yml
+
 current=$("${compose[@]}" ps --all --quiet app)
 previous_image=
 if [[ -n "$current" ]]; then
