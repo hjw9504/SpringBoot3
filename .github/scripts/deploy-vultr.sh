@@ -31,6 +31,8 @@ ready() {
   return 1
 }
 
+"${compose[@]}" up -d prometheus grafana
+
 if "${compose[@]}" up -d app && ready; then
   echo "Deployed $GITHUB_SHA"
   exit 0

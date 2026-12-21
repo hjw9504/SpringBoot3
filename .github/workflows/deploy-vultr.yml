@@ -53,6 +53,7 @@ jobs:
       - name: Deploy and verify
         env:
           VULTR_SSH_PASSPHRASE: ${{ secrets.VULTR_SSH_PASSPHRASE }}
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
         run: |
           askpass=$(mktemp)
           trap 'rm -f "$askpass"' EXIT
