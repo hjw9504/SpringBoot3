@@ -22,6 +22,8 @@ services:
   redis:
     image: redis:7.4
     restart: unless-stopped
+    ports:
+      - "0.0.0.0:6379:6379"
     volumes:
       - redis_data:/data
     networks:
