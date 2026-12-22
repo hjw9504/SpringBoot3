@@ -32,7 +32,7 @@ ready() {
   return 1
 }
 
-"${compose[@]}" up -d prometheus grafana loki promtail
+"${compose[@]}" up -d --force-recreate prometheus grafana loki promtail
 
 if "${compose[@]}" up -d app && ready; then
   echo "Deployed $GITHUB_SHA"

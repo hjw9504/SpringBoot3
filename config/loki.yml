@@ -4,6 +4,7 @@ server:
   http_listen_port: 3100
 
 common:
+  instance_addr: 127.0.0.1
   path_prefix: /loki
   storage:
     filesystem:
@@ -11,7 +12,6 @@ common:
       rules_directory: /loki/rules
   replication_factor: 1
   ring:
-    instance_addr: 127.0.0.1
     kvstore:
       store: inmemory
 
@@ -25,13 +25,10 @@ schema_config:
         prefix: index_
         period: 24h
 
-ingester:
-  wal:
-    enabled: true
-    dir: /loki/wal
-
 limits_config:
   retention_period: 168h
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
 
 compactor:
   working_directory: /loki/compactor

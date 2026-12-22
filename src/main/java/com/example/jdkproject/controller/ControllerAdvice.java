@@ -6,10 +6,12 @@ import com.example.jdkproject.exception.ErrorStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @Slf4j
 @RestControllerAdvice
@@ -23,6 +25,11 @@ public class ControllerAdvice {
     public ResponseEntity<Response> handleCommonErrorException(CommonErrorException ex) {
         Response response = new Response(ex.getErrorStatus());
         return new ResponseEntity<>(response, ex.getErrorStatus().getStatus());
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Response<Void>> handleInvalidInput() {
+        return ResponseEntity.badRequest().body(new Response<>(ErrorStatus.WRONG_REQUEST));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
