@@ -1,7 +1,7 @@
 services:
   app:
     image: ${AUTH_IMAGE:?Set AUTH_IMAGE to the deployment image}
-    pull_policy: never
+    pull_policy: always
     restart: unless-stopped
     ports:
       - "0.0.0.0:8080:8080"
@@ -47,8 +47,9 @@ services:
   loki:
     image: grafana/loki:latest
     restart: unless-stopped
-    command: -config.file=/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/config.yml
     volumes:
+      - /opt/auth-server/config/loki.yml:/etc/loki/config.yml:ro
       - loki_data:/loki
     networks:
       - monitoring
