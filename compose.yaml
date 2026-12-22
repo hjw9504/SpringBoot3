@@ -55,11 +55,12 @@ services:
       - monitoring
 
   promtail:
-    image: grafana/promtail:latest
+    image: grafana/promtail:2.9.3
     restart: unless-stopped
     volumes:
       - /opt/auth-server/config/promtail.yml:/etc/promtail/config.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
     command: -config.file=/etc/promtail/config.yml
     depends_on:
       - loki
