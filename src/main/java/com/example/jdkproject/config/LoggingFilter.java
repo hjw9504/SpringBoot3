@@ -43,10 +43,8 @@ public class LoggingFilter extends OncePerRequestFilter {
         String requestBody = maskSensitive(new String(requestWrapper.getContentAsByteArray(), StandardCharsets.UTF_8));
         String responseBody = new String(responseWrapper.getContentAsByteArray(), StandardCharsets.UTF_8);
 
-        log.info("\n[REQUEST]  {} {} {}\n           body={}", request.getMethod(), request.getRequestURI(), clientIp, requestBody);
-        log.info("\n[RESPONSE] {} {} {}\n           status={} | {}ms\n           body={}",
-                request.getMethod(), request.getRequestURI(), clientIp,
-                response.getStatus(), duration, responseBody);
+        log.info("[REQUEST] {} {} {} | body={}", clientIp, request.getMethod(), request.getRequestURI(), requestBody);
+        log.info("[RESPONSE] {} {} {} | status={} | {}ms | body={}", clientIp, request.getMethod(), request.getRequestURI(), response.getStatus(), duration, responseBody);
 
         responseWrapper.copyBodyToResponse();
     }
