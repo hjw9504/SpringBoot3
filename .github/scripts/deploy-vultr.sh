@@ -32,7 +32,15 @@ ready() {
   return 1
 }
 
-"${compose[@]}" up -d --force-recreate prometheus grafana loki promtail
+monitoring_changed=$(git diff --name-only HEAD~1 HEAD -- config/prometheus.yml config/promtail.yml config/loki.yml compose.yaml 2>/dev/null || echo "changed")
+
+if [[ -n "$monitoring_changed" ]]; then
+  echo "모니터링 설정 변경 감지 → 재시작"
+  "${compose[@]}" up -d --force-recreate prometheus grafana loki promtail
+else
+  echo "모니터링 설정 변경 없음 → 유지"
+  "${compose[@]}" up -d prometheus grafana loki promtail
+fi
 
 if "${compose[@]}" up -d app && ready; then
   echo "Deployed $GITHUB_SHA"
