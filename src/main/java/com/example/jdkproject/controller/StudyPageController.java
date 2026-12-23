@@ -4,6 +4,7 @@ import com.example.jdkproject.annotation.TokenCheck;
 import com.example.jdkproject.domain.Response;
 import com.example.jdkproject.dto.JtiInfo;
 import com.example.jdkproject.dto.StudyPageRequest;
+import com.example.jdkproject.dto.StudyPageUpdateRequest;
 import com.example.jdkproject.entity.StudyPageVo;
 import com.example.jdkproject.service.StudyPageService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +38,13 @@ public class StudyPageController {
     @GetMapping("/{pageId}")
     public Response<StudyPageVo> get(HttpServletRequest request, @PathVariable("pageId") long pageId) {
         return new Response<>(service.get(user(request), pageId), HttpStatus.OK, 0);
+    }
+
+    @TokenCheck
+    @PutMapping("/{pageId}")
+    public Response<StudyPageVo> update(HttpServletRequest request, @PathVariable("pageId") long pageId,
+                                        @Valid @RequestBody StudyPageUpdateRequest input) {
+        return new Response<>(service.update(user(request), pageId, input), HttpStatus.OK, 0);
     }
 
     private JtiInfo user(HttpServletRequest request) {

@@ -2,6 +2,7 @@ package com.example.jdkproject.service;
 
 import com.example.jdkproject.dto.JtiInfo;
 import com.example.jdkproject.dto.StudyPageRequest;
+import com.example.jdkproject.dto.StudyPageUpdateRequest;
 import com.example.jdkproject.entity.StudyPageVo;
 import com.example.jdkproject.exception.CommonErrorException;
 import com.example.jdkproject.exception.ErrorStatus;
@@ -28,6 +29,17 @@ public class StudyPageService {
 
     public List<StudyPageVo> list(JtiInfo user, Long categoryId) {
         return repository.findVisible(categoryId, isAdmin(user));
+    }
+
+    @Transactional
+    public StudyPageVo update(JtiInfo user, long pageId, StudyPageUpdateRequest input) {
+        if (!isAdmin(user)) {
+            throw new CommonErrorException(ErrorStatus.FORBIDDEN);
+        }
+        StudyPageVo page = repository.findById(pageId)
+                .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
+        page.update(input);
+        return page;
     }
 
     public StudyPageVo get(JtiInfo user, long pageId) {

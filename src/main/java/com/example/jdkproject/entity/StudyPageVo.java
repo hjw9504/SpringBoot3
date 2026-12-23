@@ -1,6 +1,7 @@
 package com.example.jdkproject.entity;
 
 import com.example.jdkproject.dto.StudyPageRequest;
+import com.example.jdkproject.dto.StudyPageUpdateRequest;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
@@ -62,5 +63,12 @@ public class StudyPageVo {
         this.summary = input.summary();
         this.tags = input.tags();
         this.published = input.isPublished();
+    }
+
+    public void update(StudyPageUpdateRequest input) {
+        this.title = input.title();
+        this.content = input.content();
+        this.summary = input.summary();
+        this.tags = input.tags();
     }
 }

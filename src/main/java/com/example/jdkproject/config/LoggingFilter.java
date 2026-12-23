@@ -58,6 +58,6 @@ public class LoggingFilter extends OncePerRequestFilter {
     }
 
     private String maskSensitive(String body) {
-        return MASK_PATTERN.matcher(body).replaceAll("$1****$3");
+        return MASK_PATTERN.matcher(body).replaceAll("$1*****$3");
     }
 }
