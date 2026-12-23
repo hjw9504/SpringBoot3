@@ -49,11 +49,11 @@ public class StudyPageVo {
     private boolean published;
 
     @Generated
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "register_time", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Generated
-    @Column(name = "updated_at", insertable = false, updatable = false)
+    @Column(name = "mod_time", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
     public StudyPageVo(StudyPageRequest input) {
