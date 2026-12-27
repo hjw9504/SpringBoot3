@@ -207,7 +207,12 @@ public class UserService {
 
     public Boolean checkExistPlayer(String userId) {
         MemberVo member = memberRepository.findUserByUserId(userId);
-        return member != null;
+
+        if (member == null) {
+            return false;
+        }
+
+        return !member.getRole().equals("ADMIN");
     }
 
     public Member login(String userId, String userPw) throws NoSuchAlgorithmException, InvalidKeySpecException, NoSuchPaddingException, IllegalBlockSizeException, UnsupportedEncodingException, BadPaddingException, InvalidKeyException {
