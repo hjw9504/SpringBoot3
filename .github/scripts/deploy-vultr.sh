@@ -49,8 +49,8 @@ fi
 
 echo "Deployment failed for $GITHUB_SHA." >&2
 if [[ -n "$previous_image" ]]; then
-  export AUTH_IMAGE=auth-server:rollback
-  "${compose[@]}" up -d app
+  export AUTH_IMAGE="$previous_image"
+  "${compose[@]}" up -d --pull never app
   ready
   echo "Restored the previous image."
 else
