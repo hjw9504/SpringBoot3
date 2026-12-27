@@ -145,7 +145,7 @@ public class UserService {
     @Transactional
     public void registerIdp(IDPLoginDto dto) {
         try {
-            IdpUser idpUser = oAuthService.verifyIDPToken(dto.getIdpToken(), dto.getIdpType());
+            IdpUser idpUser = oAuthService.verifyIDPToken(dto.getState(), dto.getIdpType());
 
             Optional<MemberChannelVo> idpRegisterResult = memberChannelRepository.findUserByIdpUserIdAndIdpType(idpUser.getIdpUserId(), idpUser.getIdpType());
             if (idpRegisterResult.isPresent()) {

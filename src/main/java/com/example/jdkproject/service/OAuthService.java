@@ -72,8 +72,14 @@ public class OAuthService {
                 .build();
     }
 
-    public IdpUser verifyIDPToken(String token, String idpType) {
-        String sub = serviceMap.get(idpType).verifyIDPToken(token);
+    public IdpUser verifyIDPToken(String state, String idpType) {
+        OAuthStateCache cached = getStateCache(state);
+        if (cached == null || cached.getIdpToken() == null) {
+            log.warn("[OAuth] verifyIDPToken - 캐시 없음 또는 idpToken 없음: state={}", state);
+            throw new CommonErrorException(ErrorStatus.INVALID_OAUTH_STATE);
+        }
+
+        String sub = serviceMap.get(idpType).verifyIDPToken(cached.getIdpToken());
 
         return IdpUser.builder()
                 .idpUserId(sub)
@@ -82,7 +88,7 @@ public class OAuthService {
     }
 
     public Optional<MemberChannelVo> getIdpRegisterResult(IDPLoginDto dto) {
-        IdpUser idpUser = verifyIDPToken(dto.getIdpToken(), dto.getIdpType());
+        IdpUser idpUser = verifyIDPToken(dto.getState(), dto.getIdpType());
         return memberChannelRepository.findUserByIdpUserIdAndIdpType(idpUser.getIdpUserId(), idpUser.getIdpType());
     }
 
