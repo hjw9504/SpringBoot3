@@ -28,7 +28,7 @@ public class StudyPageService {
     }
 
     public List<StudyPageVo> list(JtiInfo user, Long categoryId) {
-        return repository.findVisible(categoryId, isAdmin(user));
+        return repository.findVisible(categoryId, user != null && isAdmin(user));
     }
 
     @Transactional
@@ -44,7 +44,7 @@ public class StudyPageService {
 
     public StudyPageVo get(JtiInfo user, long pageId) {
         return repository.findById(pageId)
-                .filter(page -> page.isPublished() || isAdmin(user))
+                .filter(page -> page.isPublished() || (user != null && isAdmin(user)))
                 .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
     }
 
