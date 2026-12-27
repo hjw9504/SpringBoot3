@@ -27,14 +27,12 @@ public class StudyPageController {
         return new Response<>(service.create(user(request), input), HttpStatus.OK, 0);
     }
 
-    @TokenCheck
     @GetMapping
     public Response<List<StudyPageVo>> list(HttpServletRequest request,
                                             @RequestParam(name = "categoryId", required = false) Long categoryId) {
         return new Response<>(service.list(user(request), categoryId), HttpStatus.OK, 0);
     }
 
-    @TokenCheck
     @GetMapping("/{pageId}")
     public Response<StudyPageVo> get(HttpServletRequest request, @PathVariable("pageId") long pageId) {
         return new Response<>(service.get(user(request), pageId), HttpStatus.OK, 0);
