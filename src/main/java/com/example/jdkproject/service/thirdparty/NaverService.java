@@ -8,7 +8,6 @@ import com.example.jdkproject.exception.CommonErrorException;
 import com.example.jdkproject.exception.ErrorStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -30,22 +29,18 @@ public class NaverService implements ThirdService {
     }
 
     @Override
-    public String getOAuthUrl(OAuthVo oAuthVo) {
-        String oauthUrl = "https://nid.naver.com/oauth2.0/authorize";
-
-        oauthUrl = UriComponentsBuilder.fromHttpUrl(oauthUrl)
+    public String getOAuthUrl(OAuthVo oAuthVo, String state) {
+        return UriComponentsBuilder.fromHttpUrl("https://nid.naver.com/oauth2.0/authorize")
                 .queryParam("response_type", "code")
                 .queryParam("client_id", oAuthVo.getClientId())
-                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/"+oAuthVo.getIdpType())
-                .queryParam("state", generateState())
+                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/" + oAuthVo.getIdpType())
+                .queryParam("state", state)
                 .build()
                 .toUriString();
-
-        return oauthUrl;
     }
 
     @Override
-    public String getOAuthResponse(OAuthVo oAuthVo, String code, String state) {
+    public String getOAuthResponse(OAuthVo oAuthVo, String code) {
 
         OAuth2Request request = OAuth2Request.builder()
                 .grant_type("authorization_code")
@@ -67,7 +62,4 @@ public class NaverService implements ThirdService {
         }
     }
 
-    private static String generateState() {
-        return RandomStringUtils.randomAlphabetic(20);
-    }
 }

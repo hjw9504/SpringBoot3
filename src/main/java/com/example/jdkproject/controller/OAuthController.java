@@ -20,7 +20,6 @@ import org.springframework.web.servlet.view.RedirectView;
 @RequestMapping("/oauth")
 public class OAuthController {
     private final OAuthService oAuthService;
-    private final UserService userService;
 
     @GetMapping(value = "/{idpType}")
     public RedirectView getIdpOAuthView(@PathVariable String idpType) {
@@ -37,7 +36,7 @@ public class OAuthController {
             IDPLoginDto response = oAuthService.getIdToken(idpType, code, state);
 
             // register 결과 가져오기
-            return new RedirectView("https://jungs-auth.dev/idp/result?idp_token="+response.getIdpToken()+"&idp_type="+response.getIdpType());
+            return new RedirectView("https://jungs-auth.dev/idp/result?state="+state+"&idp_type="+response.getIdpType());
         } catch (CommonErrorException e) {
             throw e;
         } catch (Exception e) {
@@ -48,7 +47,7 @@ public class OAuthController {
     @PostMapping(value = "/token/verify/{idpType}")
     @ResponseBody
     public Response<IdpUser> verifyAccessToken(@RequestBody IDPLoginDto dto, @PathVariable String idpType) {
-        IdpUser user = oAuthService.verifyIDPToken(dto.getIdpToken(), idpType);
+        IdpUser user = oAuthService.verifyIDPToken(dto.getState(), idpType);
         return new Response<>(user, HttpStatus.OK, ResponseStatus.SUCCESS.getCode());
     }
 

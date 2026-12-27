@@ -30,21 +30,18 @@ public class KakaoService implements ThirdService {
     }
 
     @Override
-    public String getOAuthUrl(OAuthVo oAuthVo) {
-        String oauthUrl = "https://kauth.kakao.com/oauth/authorize";
-
-        oauthUrl = UriComponentsBuilder.fromHttpUrl(oauthUrl)
+    public String getOAuthUrl(OAuthVo oAuthVo, String state) {
+        return UriComponentsBuilder.fromHttpUrl("https://kauth.kakao.com/oauth/authorize")
                 .queryParam("response_type", "code")
                 .queryParam("client_id", oAuthVo.getClientId())
-                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/"+oAuthVo.getIdpType())
+                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/" + oAuthVo.getIdpType())
+                .queryParam("state", state)
                 .queryParam("scope", "openId")
                 .toUriString();
-
-        return oauthUrl;
     }
 
     @Override
-    public String getOAuthResponse(OAuthVo oAuthVo, String code, String state) {
+    public String getOAuthResponse(OAuthVo oAuthVo, String code) {
         String clientId = oAuthVo.getClientId();
         String redirectUrl = BASE_URL + "/api/oauth/callback/"+oAuthVo.getIdpType();
 

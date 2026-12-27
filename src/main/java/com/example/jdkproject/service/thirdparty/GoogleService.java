@@ -7,7 +7,6 @@ import com.example.jdkproject.exception.CommonErrorException;
 import com.example.jdkproject.exception.ErrorStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -28,24 +27,20 @@ public class GoogleService implements ThirdService {
     }
 
     @Override
-    public String getOAuthUrl(OAuthVo oAuthVo) {
-        String oauthUrl = "https://accounts.google.com/o/oauth2/v2/auth";
-
-        oauthUrl = UriComponentsBuilder.fromHttpUrl(oauthUrl)
+    public String getOAuthUrl(OAuthVo oAuthVo, String state) {
+        return UriComponentsBuilder.fromHttpUrl("https://accounts.google.com/o/oauth2/v2/auth")
                 .queryParam("response_type", "code")
                 .queryParam("client_id", oAuthVo.getClientId())
-                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/"+oAuthVo.getIdpType())
-                .queryParam("state", generateState())
+                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/" + oAuthVo.getIdpType())
+                .queryParam("state", state)
                 .queryParam("scope", "openid https://www.googleapis.com/auth/userinfo.profile")
                 .queryParam("access_type", "offline")
                 .build()
                 .toUriString();
-
-        return oauthUrl;
     }
 
     @Override
-    public String getOAuthResponse(OAuthVo oAuthVo, String code, String state) {
+    public String getOAuthResponse(OAuthVo oAuthVo, String code) {
 
         OAuth2Request request = OAuth2Request.builder()
                 .grant_type("authorization_code")
@@ -68,7 +63,4 @@ public class GoogleService implements ThirdService {
         }
     }
 
-    private static String generateState() {
-        return RandomStringUtils.randomAlphabetic(20);
-    }
 }

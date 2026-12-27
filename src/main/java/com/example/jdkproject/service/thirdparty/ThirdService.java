@@ -6,9 +6,9 @@ public interface ThirdService {
 
     String getOAuthType();
 
-    String getOAuthUrl(OAuthVo oAuthVo);
+    String getOAuthUrl(OAuthVo oAuthVo, String state);
 
-    String getOAuthResponse(OAuthVo oAuthVo, String code, String state);
+    String getOAuthResponse(OAuthVo oAuthVo, String code);
 
     String verifyIDPToken(String token);
 }
