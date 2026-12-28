@@ -4,6 +4,7 @@ import com.example.jdkproject.annotation.TokenCheck;
 import com.example.jdkproject.domain.Response;
 import com.example.jdkproject.dto.JtiInfo;
 import com.example.jdkproject.dto.StudyPageRequest;
+import com.example.jdkproject.dto.StudyPageSummary;
 import com.example.jdkproject.dto.StudyPageUpdateRequest;
 import com.example.jdkproject.entity.StudyPageVo;
 import com.example.jdkproject.service.StudyPageService;
@@ -28,8 +29,8 @@ public class StudyPageController {
     }
 
     @GetMapping
-    public Response<List<StudyPageVo>> list(HttpServletRequest request,
-                                            @RequestParam(name = "categoryId", required = false) Long categoryId) {
+    public Response<List<StudyPageSummary>> list(HttpServletRequest request,
+                                                 @RequestParam(name = "categoryId", required = false) Long categoryId) {
         return new Response<>(service.list(user(request), categoryId), HttpStatus.OK, 0);
     }
 

@@ -2,6 +2,7 @@ package com.example.jdkproject.service;
 
 import com.example.jdkproject.dto.JtiInfo;
 import com.example.jdkproject.dto.StudyPageRequest;
+import com.example.jdkproject.dto.StudyPageSummary;
 import com.example.jdkproject.dto.StudyPageUpdateRequest;
 import com.example.jdkproject.entity.StudyPageVo;
 import com.example.jdkproject.exception.CommonErrorException;
@@ -27,7 +28,7 @@ public class StudyPageService {
         return repository.save(new StudyPageVo(input));
     }
 
-    public List<StudyPageVo> list(JtiInfo user, Long categoryId) {
+    public List<StudyPageSummary> list(JtiInfo user, Long categoryId) {
         return repository.findVisible(categoryId, user != null && isAdmin(user));
     }
 
