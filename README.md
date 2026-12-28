@@ -100,6 +100,21 @@ java -jar auth-server.jar --spring.profiles.active=prod
 
 ## API 명세
 
+### 학습 글 목록
+
+| 요청 | 응답 |
+| --- | --- |
+| `GET /study-page` | 기존 요약 배열 |
+| `GET /study-page?categoryId=20` | 해당 카테고리의 요약 배열 |
+| `GET /study-page?page=0&size=8` | 전체 공개 글 중 첫 8건과 페이지 정보 |
+| `GET /study-page?categoryId=20&page=1&size=8` | 해당 카테고리의 두 번째 페이지 |
+| `GET /study-page/274` | 본문을 포함한 상세 정보 |
+
+`page` 또는 `size`를 보내면 서버에서 페이징합니다. 페이지는 0부터 시작하며 기본값은 `page=0`, `size=8`입니다. `size`는 1~100까지 허용합니다. 잘못된 범위나 형식은 HTTP 400과 오류 코드 108을 반환합니다.
+
+페이징 응답의 `result_data`에는 요약 배열 `content`, `page`, `size`, `total_elements`, `total_pages`, `first`, `last`, `has_next`, `has_previous`가 들어갑니다. 등록 시각 내림차순으로 정렬하고 동률이면 페이지 ID가 큰 글을 먼저 반환합니다. 마지막 페이지를 넘기면 요약 배열은 비어 있고 전체 건수는 유지됩니다.
+
+
 ### 공통 응답 포맷
 
 모든 REST 응답은 아래 포맷을 사용합니다. 필드명은 snake_case로 직렬화됩니다.

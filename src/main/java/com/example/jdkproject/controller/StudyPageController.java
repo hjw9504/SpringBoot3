@@ -3,6 +3,7 @@ package com.example.jdkproject.controller;
 import com.example.jdkproject.annotation.TokenCheck;
 import com.example.jdkproject.domain.Response;
 import com.example.jdkproject.dto.JtiInfo;
+import com.example.jdkproject.dto.StudyPageList;
 import com.example.jdkproject.dto.StudyPageRequest;
 import com.example.jdkproject.dto.StudyPageSummary;
 import com.example.jdkproject.dto.StudyPageUpdateRequest;
@@ -28,10 +29,19 @@ public class StudyPageController {
         return new Response<>(service.create(user(request), input), HttpStatus.OK, 0);
     }
 
-    @GetMapping
+    // Keep the array response for clients that build a full catalog.
+    @GetMapping(params = {"!page", "!size"})
     public Response<List<StudyPageSummary>> list(HttpServletRequest request,
                                                  @RequestParam(name = "categoryId", required = false) Long categoryId) {
         return new Response<>(service.list(user(request), categoryId), HttpStatus.OK, 0);
+    }
+
+    @GetMapping
+    public Response<StudyPageList> page(HttpServletRequest request,
+                                        @RequestParam(name = "categoryId", required = false) Long categoryId,
+                                        @RequestParam(name = "page", defaultValue = "0") int page,
+                                        @RequestParam(name = "size", defaultValue = "8") int size) {
+        return new Response<>(service.page(user(request), categoryId, page, size), HttpStatus.OK, 0);
     }
 
     @GetMapping("/{pageId}")
