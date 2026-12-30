@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface PasskeyCredentialRepository extends JpaRepository<PasskeyCredentialVo, Long> {
     List<PasskeyCredentialVo> findByMemberId(String memberId);
     Optional<PasskeyCredentialVo> findByCredentialId(String credentialId);
+    Optional<PasskeyCredentialVo> findByIdAndMemberId(Long id, String memberId);
 }

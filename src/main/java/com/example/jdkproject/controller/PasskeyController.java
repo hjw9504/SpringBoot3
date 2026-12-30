@@ -4,6 +4,7 @@ import com.example.jdkproject.annotation.TokenCheck;
 import com.example.jdkproject.domain.Member;
 import com.example.jdkproject.domain.Response;
 import com.example.jdkproject.dto.JtiInfo;
+import com.example.jdkproject.dto.PasskeyResponse;
 import com.example.jdkproject.service.KafkaProducer;
 import com.example.jdkproject.service.PasskeyService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -12,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
@@ -24,6 +27,29 @@ public class PasskeyController {
     private final KafkaProducer kafkaProducer;
 
     private final static int SUCCESS = 0;
+
+    @TokenCheck
+    @GetMapping
+    public Response<List<PasskeyResponse>> getPasskeys(HttpServletRequest request) {
+        JtiInfo jtiInfo = (JtiInfo) request.getAttribute("jtiInfo");
+        log.info("Passkey list request - memberId: {}", jtiInfo.getMemberId());
+
+        List<PasskeyResponse> passkeys = passkeyService.getPasskeys(jtiInfo.getMemberId());
+
+        return new Response<>(passkeys, HttpStatus.OK, SUCCESS);
+    }
+
+    @TokenCheck
+    @DeleteMapping(value = "/{id}")
+    public Response<String> deletePasskey(HttpServletRequest request,
+                                          @PathVariable Long id) {
+        JtiInfo jtiInfo = (JtiInfo) request.getAttribute("jtiInfo");
+        log.info("Passkey delete request - memberId: {}, passkeyId: {}", jtiInfo.getMemberId(), id);
+
+        passkeyService.deletePasskey(jtiInfo.getMemberId(), id);
+
+        return new Response<>("success", HttpStatus.OK, SUCCESS);
+    }
 
     @GetMapping(value = "/login/options")
     public Response<JsonNode> getLoginOptions(

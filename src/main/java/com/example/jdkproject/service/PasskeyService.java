@@ -1,6 +1,7 @@
 package com.example.jdkproject.service;
 
 import com.example.jdkproject.domain.Member;
+import com.example.jdkproject.dto.PasskeyResponse;
 import com.example.jdkproject.entity.MemberVo;
 import com.example.jdkproject.entity.PasskeyCredentialVo;
 import com.example.jdkproject.exception.CommonErrorException;
@@ -38,6 +39,25 @@ public class PasskeyService {
     private static final String PASSKEY_REGISTER_KEY = "auth:passkey:register:";
     private static final String PASSKEY_LOGIN_KEY = "auth:passkey:login:";
     private static final long CHALLENGE_TTL = 5 * 60 * 1000L; // 5분
+
+    // ===== Passkey 목록 조회 =====
+
+    public List<PasskeyResponse> getPasskeys(String memberId) {
+        return passkeyCredentialRepository.findByMemberId(memberId).stream()
+                .map(PasskeyResponse::from)
+                .toList();
+    }
+
+    // ===== Passkey 삭제 =====
+
+    @Transactional
+    public void deletePasskey(String memberId, Long passkeyId) {
+        PasskeyCredentialVo credential = passkeyCredentialRepository.findByIdAndMemberId(passkeyId, memberId)
+                .orElseThrow(() -> new CommonErrorException(ErrorStatus.NOT_FOUND));
+
+        passkeyCredentialRepository.delete(credential);
+        log.info("Passkey deleted - memberId: {}, passkeyId: {}", memberId, passkeyId);
+    }
 
     // ===== Register Options =====
 
