@@ -16,6 +16,7 @@ Spring Boot 3 기반의 인증/소셜 기능 백엔드 서버입니다. JWT 인�
 | Message Queue | Apache Kafka |
 | HTTP Client | OpenFeign + Apache HttpClient |
 | Auth | JWT (JJWT 0.12.3), RSA-2048, RS512 |
+| WebAuthn | Yubico webauthn-server-core 2.10.1 |
 | OAuth | Kakao OAuth2 / OIDC 1.0 |
 | Real-time | WebSocket (STOMP + SockJS) |
 | AI | Google Gemini API |
@@ -38,9 +39,12 @@ src/main/java/com/example/jdkproject/
 ├── config/                          # 설정 클래스
 │   ├── RedisConfig.java             # Redis/Lettuce 설정
 │   ├── SecurityConfig.java          # Spring Security 설정
+│   ├── WebAuthnConfig.java          # WebAuthn RelyingParty 설정
+│   ├── WebAuthnCredentialRepository.java # WebAuthn CredentialRepository 구현
 │   └── WebSocketConfig.java         # WebSocket STOMP 설정
 ├── controller/                      # REST API 컨트롤러
 │   ├── UserController.java          # 사용자/인증 API
+│   ├── PasskeyController.java       # 패스키(WebAuthn) API
 │   ├── OAuthController.java         # OAuth API
 │   ├── PostController.java          # 게시글 API
 │   ├── CommentController.java       # 댓글 API
@@ -151,6 +155,7 @@ token: <JWT_TOKEN>
 | POST | `/user/login` | - | 로그인 (JWT 발급) |
 | POST | `/user/idp/register` | - | IDP(카카오) 회원가입 |
 | POST | `/user/idp/login` | - | IDP(카카오) 로그인 |
+| POST | `/user/login/verify` | - | 2차 인증 로그인 (이메일 인증 코드 검증) |
 | GET | `/user/info` | O | 사용자 정보 조회 |
 | GET | `/check/userId` | - | 아이디 중복 확인 |
 | POST | `/user/token/verify` | O | JWT 토큰 검증 |
@@ -192,7 +197,7 @@ Content-Type: application/json
 }
 ```
 
-#### 로그인 응답
+#### 로그인 응답 (일반 사용자)
 ```json
 {
   "result_data": {
@@ -203,6 +208,56 @@ Content-Type: application/json
     "email": "암호화된_이메일",
     "phone": "암호화된_전화번호",
     "role": "USER",
+    "token": "<JWT_TOKEN>"
+  },
+  "status": "OK",
+  "error_code": 0
+}
+```
+
+#### 로그인 응답 (ADMIN - 2차 인증 필요)
+
+ADMIN 역할인 경우 토큰이 발급되지 않고 `emailVerifyToken`이 반환됩니다. 클라이언트는 이메일 인증 코드를 받은 후 `/user/login/verify`로 2차 인증을 완료해야 합니다.
+
+```json
+{
+  "result_data": {
+    "memberId": "550e8400-e29b-41d4-a716-446655440000",
+    "userId": "admin1",
+    "name": "관리자",
+    "nickName": "관리자",
+    "role": "ADMIN",
+    "emailVerifyToken": "<EMAIL_VERIFY_TOKEN>"
+  },
+  "status": "OK",
+  "error_code": 0
+}
+```
+
+#### 2차 인증 로그인 요청
+
+`/email/verify` API를 통해 인증 코드를 받은 후, 아래 API로 2차 인증을 완료합니다.
+
+```http
+POST /user/login/verify
+Content-Type: application/json
+
+{
+  "userId": "admin1",
+  "emailVerifyToken": "<EMAIL_VERIFY_TOKEN>",
+  "authCode": "123456"
+}
+```
+
+#### 2차 인증 로그인 응답
+```json
+{
+  "result_data": {
+    "memberId": "550e8400-e29b-41d4-a716-446655440000",
+    "userId": "admin1",
+    "name": "관리자",
+    "nickName": "관리자",
+    "role": "ADMIN",
     "token": "<JWT_TOKEN>"
   },
   "status": "OK",
@@ -325,6 +380,127 @@ Content-Type: application/json
 }
 ```
 > `true` = 이미 가입된 IDP 사용자
+
+---
+
+### 패스키 (WebAuthn) API
+
+| Method | URL | 인증 | 설명 |
+|--------|-----|------|------|
+| GET | `/passkey` | O | 본인 패스키 목록 조회 |
+| DELETE | `/passkey/{id}` | O | 본인 패스키 삭제 |
+| GET | `/passkey/register/options` | O | 패스키 등록 옵션 요청 (challenge 생성) |
+| POST | `/passkey/register/verify` | O | 패스키 등록 검증 |
+| GET | `/passkey/login/options` | - | 패스키 로그인 옵션 요청 (challenge 생성) |
+| POST | `/passkey/login/verify` | - | 패스키 로그인 검증 (JWT 발급) |
+
+#### 패스키 목록 조회 응답
+```json
+{
+  "result_data": [
+    {
+      "id": 1,
+      "credentialId": "base64url_encoded_credential_id",
+      "transports": ["internal", "hybrid"],
+      "registerTime": "2024-06-01T12:00:00"
+    }
+  ],
+  "status": "OK",
+  "error_code": 0
+}
+```
+
+#### 패스키 삭제 요청
+```http
+DELETE /passkey/1
+token: <JWT_TOKEN>
+```
+
+#### 패스키 등록 옵션 요청
+```http
+GET /passkey/register/options
+token: <JWT_TOKEN>
+```
+
+#### 패스키 등록 옵션 응답
+
+WebAuthn `navigator.credentials.create()` 호출에 사용할 `PublicKeyCredentialCreationOptions` JSON을 반환합니다.
+
+```json
+{
+  "result_data": {
+    "rp": { "name": "Auth Server", "id": "jungs-auth.dev" },
+    "user": { "name": "user1", "displayName": "user1", "id": "base64url_user_handle" },
+    "challenge": "base64url_challenge",
+    "pubKeyCredParams": [...],
+    "excludeCredentials": [...]
+  },
+  "status": "OK",
+  "error_code": 0
+}
+```
+
+#### 패스키 등록 검증 요청
+
+`navigator.credentials.create()` 응답 JSON을 그대로 전달합니다.
+
+```http
+POST /passkey/register/verify
+token: <JWT_TOKEN>
+Content-Type: application/json
+
+{ ... navigator.credentials.create() 응답 JSON ... }
+```
+
+#### 패스키 로그인 옵션 요청
+```http
+GET /passkey/login/options
+GET /passkey/login/options?user_id=user1
+```
+
+#### 패스키 로그인 옵션 응답
+
+WebAuthn `navigator.credentials.get()` 호출에 사용할 `PublicKeyCredentialRequestOptions` JSON을 반환합니다.
+
+```json
+{
+  "result_data": {
+    "challenge": "base64url_challenge",
+    "rpId": "jungs-auth.dev",
+    "allowCredentials": [...],
+    "userVerification": "preferred"
+  },
+  "status": "OK",
+  "error_code": 0
+}
+```
+
+#### 패스키 로그인 검증 요청
+
+`navigator.credentials.get()` 응답 JSON을 그대로 전달합니다.
+
+```http
+POST /passkey/login/verify
+Content-Type: application/json
+
+{ ... navigator.credentials.get() 응답 JSON ... }
+```
+
+#### 패스키 로그인 검증 응답
+```json
+{
+  "result_data": {
+    "memberId": "550e8400-e29b-41d4-a716-446655440000",
+    "userId": "user1",
+    "name": "홍길동",
+    "nickName": "길동이",
+    "role": "USER",
+    "token": "<JWT_TOKEN>"
+  },
+  "status": "OK",
+  "error_code": 0
+}
+```
 
 ---
 
@@ -698,6 +874,24 @@ SUBSCRIBE /sub/chat/room/{roomId}
          → 이후 요청에 token 헤더 첨부
 ```
 
+### 2차 인증 로그인 (ADMIN)
+```
+클라이언트 → POST /user/login
+         ← role=ADMIN인 경우: emailVerifyToken 반환 (토큰 미발급)
+클라이언트 → /email/verify API로 이메일 인증 코드 수신
+         → POST /user/login/verify (userId, emailVerifyToken, authCode)
+         ← JWT 토큰 발급
+```
+
+### 패스키 로그인
+```
+클라이언트 → GET /passkey/login/options
+         ← PublicKeyCredentialRequestOptions (challenge 포함)
+         → navigator.credentials.get() 호출
+         → POST /passkey/login/verify (WebAuthn 응답 JSON)
+         ← JWT 토큰 발급
+```
+
 ### OAuth (카카오) 로그인
 ```
 클라이언트 → GET /oauth/kakao
@@ -849,15 +1043,6 @@ public Response<?> getInfo(HttpServletRequest request) {
 
 ---
 
-## 보안
-
-- **비밀번호**: SHA-256 해싱
-- **개인정보(이메일, 전화번호)**: 사용자별 RSA-2048 공개키로 암호화
-- **JWT**: RS512 서명, 유효시간 60분, Redis JTI 검증
-- **RSA 키**: 사용자별 키 쌍을 `member_secure` 테이블에 저장 (Base64 인코딩)
-
----
-
 ## 데이터베이스 테이블
 
 | 테이블 | 설명 |
@@ -865,6 +1050,7 @@ public Response<?> getInfo(HttpServletRequest request) {
 | `member` | 사용자 계정 |
 | `member_secure` | 사용자별 RSA 키 쌍 |
 | `member_channel` | IDP 계정 연결 정보 |
+| `tb_passkey_credential` | 패스키(WebAuthn) 인증 정보 |
 | `member_follower` | 팔로우 관계 |
 | `posting` | 게시글 |
 | `posting_comment` | 댓글 |
@@ -890,6 +1076,13 @@ public Response<?> getInfo(HttpServletRequest request) {
 | 400 | 110 | 등록되지 않은 IDP 사용자 |
 | 400 | 201 | 토큰 검증 실패 |
 | 400 | 202 | 토큰 파싱 오류 |
+| 400 | 203 | Refresh Token 검증 실패 |
+| 400 | 204 | 토큰 만료 |
+| 400 | 205 | 이메일 인증 토큰 초과 |
+| 400 | 206 | 이메일 인증 토큰 검증 실패 |
+| 400 | 401 | 패스키 챌린지 유효하지 않음 |
+| 400 | 402 | 패스키 검증 실패 |
+| 400 | 403 | 이미 등록된 패스키 |
 | 400 | 301 | 게시글 등록 실패 |
 | 400 | 310 | 이미 팔로우한 사용자 |
 | 500 | 501 | 서버 오류 |
