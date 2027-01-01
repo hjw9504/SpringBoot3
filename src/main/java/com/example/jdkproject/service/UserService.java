@@ -242,6 +242,14 @@ public class UserService {
             member.setPhone(decryptRSA(encPhoneNumber, userPrivateKey));
         }
 
+        // ADMIN은 2차 이메일 인증 필요 - 토큰 발급하지 않음
+        if ("ADMIN".equals(memberVo.getRole())) {
+            member.setEmail(null);
+            member.setPhone(null);
+            log.info("2차 이메일 인증 필요: {}", userId);
+            return member;
+        }
+
         // JWT 토큰은 서비스 키(auth)로 서명
         String token = jwtTokenService.createAccessToken(member, jwtTokenService.getServicePrivateKey());
         member.setAccessToken(token);
@@ -253,6 +261,48 @@ public class UserService {
         memberRepository.save(memberVo);
 
         return member;
+    }
+
+    public Member loginVerify(String userId, String emailVerifyToken, String authCode) {
+        // 1. 멤버 조회 및 비밀번호 인증된 유저인지 확인
+        MemberVo memberVo = memberRepository.findUserByUserId(userId);
+        if (memberVo == null || !"ADMIN".equals(memberVo.getRole())) {
+            throw new CommonErrorException(ErrorStatus.NOT_FOUND);
+        }
+
+        // 2. 이메일 복호화 후 기존 /email/verify/code와 동일한 Redis 값으로 인증 코드 검증
+        try {
+            PrivateKey userPrivateKey = getUserPrivateKey(memberVo.getMemberId());
+            String email = decryptRSA(memberVo.getEmail(), userPrivateKey);
+
+            emailService.checkAuthCode(email, emailVerifyToken, authCode);
+
+            // 3. 토큰 발급
+            Member member = new Member().toMember(memberVo, memberVo.getUserId());
+            member.setEmail(email);
+
+            String encPhoneNumber = memberVo.getPhone();
+            if (encPhoneNumber != null) {
+                member.setPhone(decryptRSA(encPhoneNumber, userPrivateKey));
+            }
+
+            String token = jwtTokenService.createAccessToken(member, jwtTokenService.getServicePrivateKey());
+            member.setAccessToken(token);
+
+            String refreshToken = jwtTokenService.createRefreshToken(member);
+            member.setRefreshToken(refreshToken);
+
+            memberVo.updateMemberLastLoginTime();
+            memberRepository.save(memberVo);
+
+            log.info("2차 인증 완료 - memberId: {}", memberVo.getMemberId());
+            return member;
+        } catch (CommonErrorException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Login verify error: ", e);
+            throw new CommonErrorException(ErrorStatus.SERVER_ERROR);
+        }
     }
 
     public Member loginIdp(String idpUserId, String idpType) {

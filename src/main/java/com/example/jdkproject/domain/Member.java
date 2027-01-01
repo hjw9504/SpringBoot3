@@ -25,6 +25,7 @@ public class Member {
     private String nickname;
     private String accessToken;
     private String refreshToken;
+    private String emailVerifyToken;
     private LocalDateTime registerTime;
     private LocalDateTime recentLoginTime;
     private String role;

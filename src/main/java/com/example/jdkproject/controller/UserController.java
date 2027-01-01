@@ -85,6 +85,18 @@ public class UserController {
         log.info("User Login");
         Member member = userService.login(loginDto.getUserId(), loginDto.getUserPw());
 
+        // 2차 인증 대기 중이면 Kafka 메시지 전송하지 않음
+        if (member.getAccessToken() != null) {
+            kafkaProducer.sendMessage(member);
+        }
+
+        return new Response<>(member, HttpStatus.OK, SUCCESS);
+    }
+
+    @PostMapping(value = "/login/verify", consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
+    public Response<Member> verifyLogin(@Valid @RequestBody AuthEmailDto authEmailDto) {
+        Member member = userService.loginVerify(authEmailDto.getUserId(), authEmailDto.getEmailVerifyToken(), authEmailDto.getAuthCode());
+
         //login message
         kafkaProducer.sendMessage(member);
 
