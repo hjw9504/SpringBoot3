@@ -244,7 +244,6 @@ public class UserService {
 
         // ADMIN은 2차 이메일 인증 필요 - 토큰 발급하지 않음
         if ("ADMIN".equals(memberVo.getRole())) {
-            member.setEmail(null);
             member.setPhone(null);
             log.info("2차 이메일 인증 필요: {}", userId);
             return member;
