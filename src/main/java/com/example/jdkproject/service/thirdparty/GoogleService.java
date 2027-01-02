@@ -31,7 +31,7 @@ public class GoogleService implements ThirdService {
         return UriComponentsBuilder.fromHttpUrl("https://accounts.google.com/o/oauth2/v2/auth")
                 .queryParam("response_type", "code")
                 .queryParam("client_id", oAuthVo.getClientId())
-                .queryParam("redirect_uri", BASE_URL + "/api/oauth/callback/" + oAuthVo.getIdpType())
+                .queryParam("redirect_uri", BASE_URL + "/oauth/callback/" + oAuthVo.getIdpType())
                 .queryParam("state", state)
                 .queryParam("scope", "openid https://www.googleapis.com/auth/userinfo.profile")
                 .queryParam("access_type", "offline")
@@ -40,14 +40,14 @@ public class GoogleService implements ThirdService {
     }
 
     @Override
-    public String getOAuthResponse(OAuthVo oAuthVo, String code) {
+    public String getOAuthResponse(OAuthVo oAuthVo, String code, String state) {
 
         OAuth2Request request = OAuth2Request.builder()
                 .grant_type("authorization_code")
                 .client_id(oAuthVo.getClientId())
                 .client_secret(oAuthVo.getClientSecret())
                 .code(code)
-                .redirect_uri(BASE_URL + "/api/oauth/callback/"+oAuthVo.getIdpType())
+                .redirect_uri(BASE_URL + "/oauth/callback/"+oAuthVo.getIdpType())
                 .build();
 
         return googleAuthClient.getIdToken(request).getId_token();

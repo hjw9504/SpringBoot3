@@ -61,7 +61,7 @@ public class OAuthService {
         }
 
         OAuthVo oAuthVo = getIdpOAuth(idpType);
-        String idpToken = serviceMap.get(idpType).getOAuthResponse(oAuthVo, code);
+        String idpToken = serviceMap.get(idpType).getOAuthResponse(oAuthVo, code, state);
 
         // oauth:{state} 에 idpType + idpToken 갱신 저장 (10분 TTL)
         saveStateCache(state, OAuthStateCache.builder().idpType(idpType).idpToken(idpToken).build());

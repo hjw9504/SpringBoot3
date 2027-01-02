@@ -12,6 +12,7 @@ public class OAuth2Request {
     String redirect_uri;
     String code;
     String state;
+    String code_verifier;
     String code_challenge;
     String code_challenge_method;
     String refresh_token;
