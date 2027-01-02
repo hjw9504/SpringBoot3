@@ -16,6 +16,9 @@ public class OAuthTokenResponse {
     private String message;
     private Response response;
 
+    // Github
+    private String id;
+
     @Getter
     @NoArgsConstructor
     @ToString

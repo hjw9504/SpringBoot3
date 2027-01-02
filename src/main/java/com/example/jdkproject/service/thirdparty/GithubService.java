@@ -91,7 +91,7 @@ public class GithubService implements ThirdService {
     @Override
     public String verifyIDPToken(String token) {
         try {
-            return githubOidcClient.verifyIdToken("Bearer "+token).getResponse().getId();
+            return githubOidcClient.verifyIdToken("Bearer "+token).getId();
         } catch (Exception e) {
             log.warn("Error verifying idp access token : {}", token);
             throw new CommonErrorException(ErrorStatus.TOKEN_VERIFY_FAIL);
